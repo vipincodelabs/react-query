@@ -1,0 +1,6 @@
+@react-query-prompt.md , lets look this file, compare it with `https://tanstack.com/query/latest` official docs. And improve it how use it with React, and in next.js
+
+How to use it:
+/react-query Phase 1
+/react-query Phase 2
+/react-query Phase 5
