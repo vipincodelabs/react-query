@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phase 4 — TanStack Query v5 + Next.js App Router</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #7ee787;
+    --warn: #f0883e;
+    --error: #f85149;
+    --purple: #d2a8ff;
+    --teal: #39d353;
+    --yellow: #e3b341;
+    --sidebar-w: 260px;
+    --font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0; left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 20px 0;
+    z-index: 100;
+  }
+
+  .sidebar-header {
+    padding: 0 16px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .sidebar-header h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .sidebar-header .phase-title {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .sidebar nav a {
+    display: block;
+    padding: 6px 16px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    border-left: 2px solid transparent;
+    transition: all .15s;
+  }
+
+  .sidebar nav a:hover,
+  .sidebar nav a.active {
+    color: var(--text);
+    background: var(--bg3);
+    border-left-color: var(--accent);
+  }
+
+  .sidebar nav .group-label {
+    padding: 12px 16px 4px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text-muted);
+    opacity: .6;
+  }
+
+  .main {
+    margin-left: var(--sidebar-w);
+    padding: 40px 48px;
+    max-width: 900px;
+    width: 100%;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 32px;
+    margin-bottom: 48px;
+  }
+
+  .hero .badge {
+    display: inline-block;
+    background: #1f3a5f;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+    color: #fff;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+
+  .hero p {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 640px;
+  }
+
+  .module-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .module-chip {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: all .15s;
+  }
+
+  .module-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── SECTION ── */
+  section {
+    margin-bottom: 80px;
+    scroll-margin-top: 24px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 800;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .section-header h2 {
+    font-size: 1.35rem;
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .section-header .tag {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .tag-core { background: #1f3a1f; color: var(--accent2); }
+  .tag-pattern { background: #2d2000; color: var(--yellow); }
+  .tag-advanced { background: #2d1f3a; color: var(--purple); }
+  .tag-infra { background: #1f2d3a; color: var(--accent); }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
+  }
+
+  .card h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  .card.definition h3 { color: var(--accent); }
+  .card.why h3 { color: var(--accent2); }
+  .card.warning { border-color: var(--warn); }
+  .card.warning h3 { color: var(--warn); }
+  .card.error-card { border-color: var(--error); }
+  .card.error-card h3 { color: var(--error); }
+  .card.success { border-color: var(--accent2); }
+  .card.success h3 { color: var(--accent2); }
+  .card.tip h3 { color: var(--teal); }
+  .card.purple h3 { color: var(--purple); }
+
+  .simple-def {
+    font-size: 14px;
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tech-def {
+    font-size: 13.5px;
+    color: var(--text);
+  }
+
+  /* ── USE WHEN / NOT ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  .use-col { background: #0d2218; border: 1px solid #1b4d33; border-radius: 8px; padding: 14px 18px; }
+  .not-col { background: #2a1010; border: 1px solid #5a1d1d; border-radius: 8px; padding: 14px 18px; }
+
+  .use-col h4 { color: var(--accent2); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+  .not-col h4 { color: var(--error); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+
+  ul.check, ul.cross {
+    list-style: none;
+    padding: 0;
+    font-size: 13px;
+  }
+
+  ul.check li::before { content: '✓ '; color: var(--accent2); }
+  ul.cross li::before { content: '✗ '; color: var(--error); }
+
+  ul.check li, ul.cross li { margin-bottom: 4px; }
+
+  /* ── CODE BLOCKS ── */
+  pre {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    margin-bottom: 18px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  pre .lang-tag {
+    position: absolute;
+    top: 8px; right: 12px;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  /* Syntax colors */
+  .kw { color: #ff7b72; }       /* keywords: const, let, async, etc. */
+  .str { color: #a5d6ff; }      /* strings */
+  .fn { color: #d2a8ff; }       /* function names */
+  .cm { color: #8b949e; font-style: italic; } /* comments */
+  .num { color: #79c0ff; }      /* numbers */
+  .type { color: #ffa657; }     /* types */
+  .prop { color: #79c0ff; }     /* object props */
+  .tag-el { color: #7ee787; }   /* JSX tags */
+  .attr { color: #ffa657; }     /* JSX attrs */
+  .op { color: #ff7b72; }       /* operators */
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin-bottom: 18px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    background: var(--bg3);
+    color: var(--text-muted);
+    text-align: left;
+    padding: 8px 14px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:hover td { background: var(--bg3); }
+
+  td code, th code {
+    background: var(--bg3);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  /* ── MISTAKES ── */
+  .mistake-row { display: flex; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+  .mistake-tag {
+    background: #2a1010;
+    color: var(--error);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+
+  /* ── BEST PRACTICES ── */
+  ul.practices {
+    list-style: none;
+    padding: 0;
+  }
+
+  ul.practices li {
+    padding: 6px 0 6px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    position: relative;
+  }
+
+  ul.practices li:last-child { border-bottom: none; }
+  ul.practices li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+
+  /* ── CHALLENGE ── */
+  .challenge {
+    background: #0d1f2d;
+    border: 1px solid #1b3a5a;
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
+  }
+
+  .challenge h3 {
+    color: var(--accent);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 10px;
+  }
+
+  .challenge ol {
+    padding-left: 20px;
+    font-size: 13.5px;
+  }
+
+  .challenge ol li { margin-bottom: 4px; }
+
+  /* ── TAKEAWAYS ── */
+  .takeaways {
+    background: var(--bg2);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 22px;
+    margin-bottom: 18px;
+  }
+
+  .takeaways h3 {
+    color: var(--accent2);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 10px;
+  }
+
+  .takeaways ul {
+    padding-left: 18px;
+    font-size: 13.5px;
+  }
+
+  .takeaways ul li { margin-bottom: 5px; }
+
+  /* ── QUIZ ── */
+  details {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+
+  summary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--text);
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  summary::before { content: '▶'; font-size: 10px; color: var(--accent); transition: transform .2s; }
+  details[open] summary::before { transform: rotate(90deg); }
+
+  .quiz-answer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text);
+    background: #0d1f0d;
+    border-radius: 0 0 8px 8px;
+  }
+
+  /* ── DIAGRAM ── */
+  .diagram {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent2);
+    overflow-x: auto;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  /* ── CHECKLIST ── */
+  .checklist {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 600px) { .checklist { grid-template-columns: 1fr; } }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    padding: 4px 0;
+  }
+
+  .checklist-item .tick {
+    color: var(--accent2);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ── FOOTER BANNER ── */
+  .next-topic {
+    background: linear-gradient(135deg, #1f3a5f 0%, #1a2f1a 100%);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 22px 28px;
+    text-align: center;
+    margin-top: 60px;
+  }
+
+  .next-topic h3 {
+    color: var(--accent);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-bottom: 6px;
+  }
+
+  .next-topic p { color: #fff; font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+  .next-topic small { color: var(--text-muted); font-size: 13px; }
+
+  /* ── INLINE CODE ── */
+  p code, li code, td code.inline {
+    background: var(--bg3);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── HEADINGS ── */
+  h3.subhead {
+    font-size: 14px;
+    color: var(--text);
+    margin: 22px 0 10px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+
+  .info-block {
+    background: var(--bg3);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    font-size: 13.5px;
+    margin-bottom: 14px;
+  }
+
+  .warn-block {
+    background: #1f1500;
+    border-left: 3px solid var(--warn);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    font-size: 13.5px;
+    margin-bottom: 14px;
+    color: #deb96e;
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h2>TanStack Query v5</h2>
+    <div class="phase-title">Phase 4 — Next.js App Router</div>
+  </div>
+  <nav>
+    <div class="group-label">Setup</div>
+    <a href="#m1">01 · App Router Setup</a>
+    <a href="#m2">02 · Server vs Client Components</a>
+
+    <div class="group-label">Data Flow</div>
+    <a href="#m3">03 · Prefetching & Dehydration</a>
+    <a href="#m4">04 · Nested Prefetching</a>
+    <a href="#m5">05 · Streaming with Suspense</a>
+    <a href="#m6">06 · Non-JSON Serialization</a>
+
+    <div class="group-label">Patterns</div>
+    <a href="#m7">07 · Route Handlers</a>
+    <a href="#m8">08 · Authentication</a>
+    <a href="#m9">09 · Pagination</a>
+    <a href="#m10">10 · Infinite Scroll</a>
+
+    <div class="group-label">Advanced</div>
+    <a href="#m11">11 · Optimistic Updates</a>
+    <a href="#m12">12 · Error Boundaries</a>
+
+    <div class="group-label">Reference</div>
+    <a href="#checklist">Checklist</a>
+    <a href="#quiz">Quiz</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="badge">Phase 4</div>
+    <h1>TanStack Query v5<br>+ Next.js App Router</h1>
+    <p>Server-first architecture, dehydration, streaming, auth, pagination, optimistic updates, and error boundaries — all in Next.js 14/15 with TypeScript.</p>
+    <div class="module-grid">
+      <a class="module-chip" href="#m1">01 · App Router Setup</a>
+      <a class="module-chip" href="#m2">02 · Server vs Client</a>
+      <a class="module-chip" href="#m3">03 · Prefetch + Dehydrate</a>
+      <a class="module-chip" href="#m4">04 · Nested Prefetch</a>
+      <a class="module-chip" href="#m5">05 · Streaming + Suspense</a>
+      <a class="module-chip" href="#m6">06 · Serialization</a>
+      <a class="module-chip" href="#m7">07 · Route Handlers</a>
+      <a class="module-chip" href="#m8">08 · Authentication</a>
+      <a class="module-chip" href="#m9">09 · Pagination</a>
+      <a class="module-chip" href="#m10">10 · Infinite Scroll</a>
+      <a class="module-chip" href="#m11">11 · Optimistic Updates</a>
+      <a class="module-chip" href="#m12">12 · Error Boundaries</a>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 1
+  ───────────────────────────────────────────── -->
+  <section id="m1">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <h2>Setup in App Router</h2>
+      <span class="tag tag-infra">Infrastructure</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">React Query needs a QueryClient. In Next.js App Router, the server gets a fresh client per request; the browser reuses one stable client.</div>
+      <div class="tech-def">The App Router runs Server Components on Node.js and Client Components in the browser. <code>QueryClient</code> must be instantiated differently in each context — a per-request factory on the server (using React's <code>cache()</code>) and a singleton reference on the client (stored in <code>useRef</code> to survive re-renders).</div>
+    </div>
+
+    <div class="card why">
+      <h3>Why It Exists / Problem It Solves</h3>
+      <p>If you use a module-level singleton <code>QueryClient</code> on the server, <strong>one user's data bleeds into another user's response</strong> — a critical security bug. React's <code>cache()</code> function scopes the factory per request, so each server render gets its own isolated instance.</p>
+    </div>
+
+    <h3 class="subhead">How It Works Internally</h3>
+    <div class="diagram">Request arrives at Next.js server
+         │
+         ▼
+React cache() creates a new QueryClient scope for THIS request
+         │
+         ▼
+Server Component calls prefetchQuery → data lands in this QueryClient
+         │
+         ▼
+dehydrate(queryClient) serializes cache to plain JSON
+         │
+         ▼
+&lt;HydrationBoundary state={...}&gt; embeds JSON in the HTML
+         │
+         ▼
+Browser receives HTML, React boots
+         │
+         ▼
+providers.tsx creates CLIENT singleton via useRef (one per mount)
+         │
+         ▼
+&lt;HydrationBoundary&gt; hydrates server data INTO client QueryClient
+         │
+         ▼
+useQuery finds data already in cache → NO extra network request</div>
+
+    <h3 class="subhead">The Three Canonical Files</h3>
+
+    <p style="margin-bottom:10px; font-size:13px; color:var(--text-muted)"><strong style="color:var(--accent)">app/get-query-client.ts</strong> — server-side factory</p>
+    <pre><span class="cm">// app/get-query-client.ts</span>
+<span class="kw">import</span> { QueryClient } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> { cache } <span class="kw">from</span> <span class="str">'react'</span>
+
+<span class="cm">// cache() ensures one QueryClient per server request.
+// On the client, this file is never imported.</span>
+<span class="kw">const</span> <span class="fn">getQueryClient</span> = <span class="fn">cache</span>(
+  () =>
+    <span class="kw">new</span> <span class="fn">QueryClient</span>({
+      defaultOptions: {
+        queries: {
+          <span class="cm">// Prefetched data stays fresh 60s — prevents immediate client re-fetch</span>
+          staleTime: <span class="num">60</span> * <span class="num">1000</span>,
+        },
+      },
+    })
+)
+
+<span class="kw">export default</span> getQueryClient
+</pre>
+
+    <p style="margin-bottom:10px; font-size:13px; color:var(--text-muted)"><strong style="color:var(--accent)">app/providers.tsx</strong> — client wrapper</p>
+    <pre><span class="cm">// app/providers.tsx</span>
+<span class="str">'use client'</span>
+
+<span class="kw">import</span> { QueryClient, QueryClientProvider } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> { ReactQueryDevtools } <span class="kw">from</span> <span class="str">'@tanstack/react-query-devtools'</span>
+<span class="kw">import</span> { useRef } <span class="kw">from</span> <span class="str">'react'</span>
+
+<span class="kw">export default function</span> <span class="fn">Providers</span>({ children }: { children: React.ReactNode }) {
+  <span class="cm">// useRef → created once per mount, never triggers re-renders</span>
+  <span class="kw">const</span> clientRef = <span class="fn">useRef</span>&lt;QueryClient | <span class="kw">null</span>&gt;(<span class="kw">null</span>)
+  <span class="kw">if</span> (!clientRef.current) {
+    clientRef.current = <span class="kw">new</span> <span class="fn">QueryClient</span>()
+  }
+
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;QueryClientProvider</span> <span class="attr">client</span>={clientRef.current}<span class="tag-el">&gt;</span>
+      {children}
+      <span class="tag-el">&lt;ReactQueryDevtools</span> <span class="attr">initialIsOpen</span>={<span class="kw">false</span>} <span class="tag-el">/&gt;</span>
+    <span class="tag-el">&lt;/QueryClientProvider&gt;</span>
+  )
+}
+</pre>
+
+    <p style="margin-bottom:10px; font-size:13px; color:var(--text-muted)"><strong style="color:var(--accent)">app/layout.tsx</strong> — root layout</p>
+    <pre><span class="cm">// app/layout.tsx — Server Component (no 'use client' here)</span>
+<span class="kw">import</span> Providers <span class="kw">from</span> <span class="str">'./providers'</span>
+
+<span class="kw">export default function</span> <span class="fn">RootLayout</span>({ children }: { children: React.ReactNode }) {
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;html</span> <span class="attr">lang</span>=<span class="str">"en"</span><span class="tag-el">&gt;</span>
+      <span class="tag-el">&lt;body&gt;</span>
+        <span class="cm">{/* Providers is a Client Component — pushes the client boundary inward */}</span>
+        <span class="tag-el">&lt;Providers&gt;</span>{children}<span class="tag-el">&lt;/Providers&gt;</span>
+      <span class="tag-el">&lt;/body&gt;</span>
+    <span class="tag-el">&lt;/html&gt;</span>
+  )
+}
+</pre>
+
+    <h3 class="subhead">Syntax Table</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Option/API</th><th>Type</th><th>Default</th><th>Effect when overridden</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>cache(fn)</code></td><td>React server API</td><td>—</td><td>Scopes <code>fn</code>'s return value to the current server render (per-request memoization)</td></tr>
+          <tr><td><code>staleTime</code> (in QueryClient)</td><td><code>number</code></td><td><code>0</code></td><td>Prefetched data stays fresh for N ms — prevents immediate client re-fetch after hydration</td></tr>
+          <tr><td><code>useRef</code> for client</td><td>React hook</td><td>—</td><td>Stable reference across re-renders; no state update triggered</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span><code>new QueryClient()</code> at module level in <code>providers.tsx</code> → server singleton: user data leaks across requests. Fix: use <code>useRef</code> inside the component.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Forgetting <code>'use client'</code> on <code>providers.tsx</code> → build error (context needs client). Fix: always add the directive.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">PERF</span><span>No <code>staleTime</code> in <code>getQueryClient</code> → client re-fetches immediately on mount, wasting the prefetch.</span></div>
+    </div>
+
+    <ul class="practices">
+      <li>Use <code>useRef</code> (never <code>useState</code>) for the client-side QueryClient — no re-renders.</li>
+      <li>Set a global <code>staleTime</code> in <code>getQueryClient</code> reflecting your data's update frequency.</li>
+      <li>Export <code>getQueryClient</code> (the function), not its result. Callers always call it.</li>
+      <li><code>ReactQueryDevtools</code> auto-removes in <code>NODE_ENV=production</code> — safe to ship.</li>
+    </ul>
+
+    <div class="challenge">
+      <h3>Practice Challenge</h3>
+      <ol>
+        <li>Create the three files from scratch in a new Next.js project.</li>
+        <li>Set <code>staleTime: Infinity</code> in <code>getQueryClient</code>. What does this mean for data freshness?</li>
+        <li>Try adding <code>'use server'</code> to <code>providers.tsx</code>. What build error do you get and why?</li>
+        <li>Add a <code>gcTime: 10 * 60 * 1000</code> default to the client QueryClient. When does GC run?</li>
+      </ol>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li><code>cache()</code> scopes <code>QueryClient</code> per server request — prevents cross-request data leaks.</li>
+        <li><code>useRef</code> on the client prevents a new <code>QueryClient</code> on every render.</li>
+        <li><code>providers.tsx</code> must be <code>'use client'</code> because <code>QueryClientProvider</code> uses React context.</li>
+        <li>Set <code>staleTime</code> in the server QueryClient to avoid an immediate client re-fetch after hydration.</li>
+        <li><code>layout.tsx</code> stays a Server Component — it just renders the Client Component <code>Providers</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 2
+  ───────────────────────────────────────────── -->
+  <section id="m2">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <h2>Server Components vs Client Components</h2>
+      <span class="tag tag-core">Core Concept</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Server Components run on the server — no hooks. Client Components run in the browser — hooks work. React Query hooks are client-only; prefetching is server-only.</div>
+      <div class="tech-def">Server Components execute in Node.js during render; they have no DOM, no React state, no hooks, and no browser APIs. TanStack Query's hooks rely on <code>React.useState</code> and <code>React.useContext</code> internally — unavailable in Server Components. The division: Server Components prefetch; Client Components consume.</div>
+    </div>
+
+    <h3 class="subhead">The Division of Roles (ASCII)</h3>
+    <div class="diagram">┌─────────────────────────────────────────┐
+│          SERVER COMPONENT               │
+│                                         │
+│  ✅ async/await                         │
+│  ✅ queryClient.prefetchQuery()         │
+│  ✅ dehydrate(queryClient)              │
+│  ✅ &lt;HydrationBoundary&gt;               │
+│                                         │
+│  ❌ useQuery()                          │
+│  ❌ useState() / useEffect()            │
+│  ❌ window / document                   │
+└─────────────────────────────────────────┘
+              │ streams HTML + dehydrated cache
+              ▼
+┌─────────────────────────────────────────┐
+│          CLIENT COMPONENT               │
+│                                         │
+│  ✅ useQuery() / useSuspenseQuery()     │
+│  ✅ useMutation()                       │
+│  ✅ useState(), useEffect()             │
+│  ✅ event handlers                      │
+│                                         │
+│  ❌ prefetchQuery at top level          │
+│     (runs on every client render)       │
+└─────────────────────────────────────────┘</div>
+
+    <div class="two-col">
+      <div class="use-col">
+        <h4>When to use React Query (Client)</h4>
+        <ul class="check">
+          <li>Data needs client-side refetch (on focus, mutation)</li>
+          <li>Shared cache between multiple components</li>
+          <li>Optimistic updates / pagination / infinite scroll</li>
+          <li>Cache invalidation after mutation</li>
+        </ul>
+      </div>
+      <div class="not-col">
+        <h4>When to skip React Query</h4>
+        <ul class="cross">
+          <li>Purely static, no client interactivity around data</li>
+          <li>One-off server fetch that never needs updating</li>
+          <li>Data used only in a Server Component (just use fetch())</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="subhead">Wrong vs Right</h3>
+    <pre><span class="cm">// ❌ WRONG — useQuery in a Server Component</span>
+<span class="kw">export default async function</span> <span class="fn">ServerPage</span>() {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({ queryKey: [<span class="str">'todos'</span>], queryFn: fetchTodos })
+  <span class="cm">// Error: React hooks can only be called inside function components</span>
+  <span class="kw">return</span> <span class="tag-el">&lt;div&gt;</span>{data?.length} todos<span class="tag-el">&lt;/div&gt;</span>
+}
+</pre>
+    <pre><span class="cm">// ✅ CORRECT — prefetch on server, consume on client</span>
+<span class="kw">export default async function</span> <span class="fn">ServerPage</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">getQueryClient</span>()
+  <span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'todos'</span>], queryFn: fetchTodos })
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;HydrationBoundary</span> <span class="attr">state</span>={<span class="fn">dehydrate</span>(queryClient)}<span class="tag-el">&gt;</span>
+      <span class="tag-el">&lt;TodoList /&gt;</span> <span class="cm">{/* Client Component with useQuery */}</span>
+    <span class="tag-el">&lt;/HydrationBoundary&gt;</span>
+  )
+}
+</pre>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span><code>useQuery</code> in a Server Component → build error or runtime hook error. Move hook to a Client Component.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">PERF</span><span>Fetching in Client Component without prefetch → loading spinner flash on every page load. Prefetch in the parent Server Component.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Owning a query key in both server and client → data inconsistency. One key = one owner.</span></div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Server Components cannot use any React hooks, including <code>useQuery</code>.</li>
+        <li>Server Components' role with React Query is <strong>prefetching only</strong>.</li>
+        <li>Client Components <strong>consume</strong> prefetched data via <code>useQuery</code>.</li>
+        <li>One query key should have one owner: server prefetches it OR client fetches it — not both.</li>
+        <li>When data needs no client interactivity, skip React Query and use <code>async</code> Server Components.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 3
+  ───────────────────────────────────────────── -->
+  <section id="m3">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <h2>Prefetching &amp; Dehydration</h2>
+      <span class="tag tag-core">Core Pattern</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Prefetching: fetch data on the server before the page renders. Dehydration: serialize that data into HTML so the client can restore it instantly.</div>
+      <div class="tech-def"><code>prefetchQuery</code> runs your <code>queryFn</code> on the server and stores the result in the server-side <code>QueryClient</code>. <code>dehydrate(queryClient)</code> serializes the cache to a plain object. <code>&lt;HydrationBoundary&gt;</code> restores it on the client via <code>hydrate(queryClient, state)</code>, so <code>useQuery</code> finds the data immediately — no extra request.</div>
+    </div>
+
+    <h3 class="subhead">Internal Flow</h3>
+    <div class="diagram">SERVER
+──────────────────────────────────────────────────
+1. getQueryClient()         → per-request QueryClient
+2. prefetchQuery(options)   → runs queryFn, stores result
+3. dehydrate(queryClient)   → { queries: [{ queryKey, state }] }
+4. &lt;HydrationBoundary&gt;    → embeds JSON in HTML
+
+CLIENT
+──────────────────────────────────────────────────
+5. Browser receives HTML
+6. React boots, Providers creates client QueryClient
+7. &lt;HydrationBoundary&gt; mounts → hydrate(clientQC, state)
+8. hydrate() MERGES server queries into client cache
+9. useQuery(['todos'])      → cache HIT → data returned immediately
+10. isPending: false, isFetching: false, data: [...]</div>
+
+    <h3 class="subhead">Syntax Table</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>API</th><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>prefetchQuery</code></td><td><code>queryKey</code></td><td><code>QueryKey</code></td><td>—</td><td>Must exactly match client <code>useQuery</code> key</td></tr>
+          <tr><td><code>prefetchQuery</code></td><td><code>queryFn</code></td><td><code>() =&gt; Promise</code></td><td>—</td><td>Runs on server; result stored in cache</td></tr>
+          <tr><td><code>prefetchQuery</code></td><td><code>staleTime</code></td><td><code>number</code></td><td><code>0</code></td><td>Skip fetch if cached data is fresher than this</td></tr>
+          <tr><td><code>dehydrate</code></td><td><code>shouldDehydrateQuery</code></td><td><code>(q) =&gt; boolean</code></td><td>success only</td><td>Filter which queries are included in dehydrated state</td></tr>
+          <tr><td><code>dehydrate</code></td><td><code>serializeData</code></td><td><code>(d) =&gt; unknown</code></td><td>identity</td><td>Transform data for non-JSON types</td></tr>
+          <tr><td><code>HydrationBoundary</code></td><td><code>state</code></td><td><code>DehydratedState</code></td><td>—</td><td>Merges server cache into client QueryClient on mount</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="subhead">Practical Code Example</h3>
+    <pre><span class="cm">// app/todos/page.tsx — Server Component</span>
+<span class="kw">import</span> { dehydrate, HydrationBoundary } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> getQueryClient <span class="kw">from</span> <span class="str">'@/app/get-query-client'</span>
+<span class="kw">import</span> TodoList <span class="kw">from</span> <span class="str">'./todo-list'</span>
+
+<span class="kw">async function</span> <span class="fn">fetchTodos</span>(): <span class="kw">Promise</span>&lt;Todo[]&gt; {
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">'https://api.example.com/todos'</span>)
+  <span class="kw">if</span> (!res.ok) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'Failed to fetch'</span>)
+  <span class="kw">return</span> res.<span class="fn">json</span>()
+}
+
+<span class="kw">export default async function</span> <span class="fn">TodosPage</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">getQueryClient</span>()        <span class="cm">// 1. Per-request client</span>
+
+  <span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({          <span class="cm">// 2. Fetch data on server</span>
+    queryKey: [<span class="str">'todos'</span>],
+    queryFn: fetchTodos,
+  })
+
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;HydrationBoundary</span> <span class="attr">state</span>={<span class="fn">dehydrate</span>(queryClient)}<span class="tag-el">&gt;</span>  <span class="cm">{/* 3. Serialize + pass */}</span>
+      <span class="tag-el">&lt;TodoList /&gt;</span>
+    <span class="tag-el">&lt;/HydrationBoundary&gt;</span>
+  )
+}
+</pre>
+    <pre><span class="cm">// app/todos/todo-list.tsx — Client Component</span>
+<span class="str">'use client'</span>
+<span class="kw">import</span> { useQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="kw">export default function</span> <span class="fn">TodoList</span>() {
+  <span class="kw">const</span> { data: todos, isPending, isError } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'todos'</span>],       <span class="cm">// Must match prefetchQuery key exactly</span>
+    queryFn: fetchTodos,
+    staleTime: <span class="num">60</span> * <span class="num">1000</span>,      <span class="cm">// No re-fetch for 60s after hydration</span>
+  })
+
+  <span class="cm">// isPending is false on first render — cache was already hydrated</span>
+  <span class="kw">if</span> (isPending) <span class="kw">return</span> <span class="tag-el">&lt;div&gt;</span>Loading...<span class="tag-el">&lt;/div&gt;</span>
+  <span class="kw">if</span> (isError) <span class="kw">return</span> <span class="tag-el">&lt;div&gt;</span>Error<span class="tag-el">&lt;/div&gt;</span>
+
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;ul&gt;</span>
+      {todos.<span class="fn">map</span>(todo => <span class="tag-el">&lt;li</span> <span class="attr">key</span>={todo.id}<span class="tag-el">&gt;</span>{todo.title}<span class="tag-el">&lt;/li&gt;</span>)}
+    <span class="tag-el">&lt;/ul&gt;</span>
+  )
+}
+</pre>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Missing <code>await</code> on <code>prefetchQuery</code> → cache is empty when dehydrated → client re-fetches. Always <code>await prefetchQuery</code>.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Key mismatch between <code>prefetchQuery</code> and <code>useQuery</code> → cache miss → defeats the prefetch. Use a shared constant.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">PERF</span><span>No <code>staleTime</code> on client → data immediately re-fetched on mount. Set <code>staleTime</code> to match your data freshness.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Calling <code>dehydrate</code> before <code>prefetchQuery</code> resolves → empty dehydrated state. Order: prefetch → dehydrate → render.</span></div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li><code>prefetchQuery</code> fills server cache; <code>dehydrate</code> serializes it; <code>HydrationBoundary</code> restores it on client.</li>
+        <li><code>useQuery</code> finds hydrated data immediately — no loading flash, no extra request.</li>
+        <li>Query key in <code>prefetchQuery</code> and <code>useQuery</code> must be <strong>identical</strong>.</li>
+        <li><code>staleTime</code> on client determines when a background re-fetch triggers after hydration.</li>
+        <li>Always <code>await prefetchQuery</code> before calling <code>dehydrate</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 4
+  ───────────────────────────────────────────── -->
+  <section id="m4">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <h2>Nested Prefetching</h2>
+      <span class="tag tag-pattern">Pattern</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Multiple HydrationBoundary components in different parts of a page, each prefetching only what their section needs.</div>
+      <div class="tech-def"><code>HydrationBoundary</code> is a React component, not a global setter. You can nest them arbitrarily. Each one hydrates its <code>state</code> into the nearest <code>QueryClient</code> provided by <code>QueryClientProvider</code> above. Multiple boundaries allow collocating data prefetching with the components that use it.</div>
+    </div>
+
+    <div class="warn-block">
+      <strong>The Serial Waterfall Problem:</strong> Awaiting prefetches one by one means total time = sum of all fetches. Use <code>Promise.all</code> to run them in parallel.
+    </div>
+
+    <pre><span class="cm">// ❌ Serial waterfall — time = A + B + C</span>
+<span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'user'</span>], queryFn: fetchUser })
+<span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'posts'</span>], queryFn: fetchPosts })
+<span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'stats'</span>], queryFn: fetchStats })
+</pre>
+    <pre><span class="cm">// ✅ Parallel — time = max(A, B, C)</span>
+<span class="kw">await</span> Promise.<span class="fn">all</span>([
+  queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'user'</span>], queryFn: fetchUser }),
+  queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'posts'</span>], queryFn: fetchPosts }),
+  queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'stats'</span>], queryFn: fetchStats }),
+])
+</pre>
+
+    <h3 class="subhead">Dashboard Example with Parallel Prefetch</h3>
+    <pre><span class="cm">// app/dashboard/page.tsx — Server Component</span>
+<span class="kw">export default async function</span> <span class="fn">DashboardPage</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">getQueryClient</span>()
+
+  <span class="kw">await</span> Promise.<span class="fn">all</span>([
+    queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'user'</span>, <span class="str">'me'</span>], queryFn: fetchCurrentUser }),
+    queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'stats'</span>], queryFn: fetchStats }),
+    queryClient.<span class="fn">prefetchQuery</span>({ queryKey: [<span class="str">'posts'</span>, { limit: <span class="num">5</span> }], queryFn: fetchRecentPosts }),
+  ])
+
+  <span class="kw">const</span> state = <span class="fn">dehydrate</span>(queryClient)
+
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;HydrationBoundary</span> <span class="attr">state</span>={state}<span class="tag-el">&gt;</span>
+      <span class="tag-el">&lt;div</span> <span class="attr">className</span>=<span class="str">"dashboard-grid"</span><span class="tag-el">&gt;</span>
+        <span class="tag-el">&lt;UserCard /&gt;</span>       <span class="cm">{/* useQuery(['user', 'me']) — cache hit */}</span>
+        <span class="tag-el">&lt;StatsPanel /&gt;</span>     <span class="cm">{/* useQuery(['stats']) — cache hit */}</span>
+        <span class="tag-el">&lt;RecentPosts /&gt;</span>    <span class="cm">{/* useQuery(['posts', { limit: 5 }]) — cache hit */}</span>
+      <span class="tag-el">&lt;/div&gt;</span>
+    <span class="tag-el">&lt;/HydrationBoundary&gt;</span>
+  )
+}
+</pre>
+
+    <h3 class="subhead">How Nested Boundaries Stack</h3>
+    <div class="diagram">&lt;QueryClientProvider client={clientQC}&gt;
+  &lt;HydrationBoundary state={statsState}&gt;      ← hydrates ['stats']
+    &lt;DashboardShell&gt;
+      &lt;HydrationBoundary state={userState}&gt;   ← hydrates ['user', 'me']
+        &lt;UserCard /&gt;                           ← useQuery hits cache
+      &lt;/HydrationBoundary&gt;
+      &lt;StatsPanel /&gt;                           ← useQuery hits cache
+    &lt;/DashboardShell&gt;
+  &lt;/HydrationBoundary&gt;
+&lt;/QueryClientProvider&gt;
+
+Both boundaries write into the SAME clientQC.
+The second boundary's hydrate() merges IN ADDITION to the first's.</div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Multiple <code>HydrationBoundary</code> instances all hydrate into the same client <code>QueryClient</code>.</li>
+        <li>Use <code>Promise.all</code> to prefetch in parallel — never <code>await</code> sequentially.</li>
+        <li>Collocate <code>HydrationBoundary</code> near the segment that uses the data for better maintainability.</li>
+        <li>App Router layouts are Server Components — great for prefetching layout-level shared data.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 5
+  ───────────────────────────────────────────── -->
+  <section id="m5">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <h2>Streaming with Suspense</h2>
+      <span class="tag tag-advanced">Advanced</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Instead of waiting for all data before sending HTML, streaming sends a loading placeholder immediately, then streams the data in as it arrives — without waiting for slow queries.</div>
+      <div class="tech-def">With <code>useSuspenseQuery</code> in a Client Component, React treats the pending state as a Suspense trigger. On the server, you start the prefetch (without awaiting) and configure <code>dehydrate</code> to include <code>'pending'</code> state queries. Next.js streams HTML with the Suspense fallback first, then streams the resolved data. <em>Requires TanStack Query v5.40.0+.</em></div>
+    </div>
+
+    <h3 class="subhead">Streaming vs Awaiting</h3>
+    <div class="diagram">WITHOUT STREAMING (standard prefetch):
+Server:  [==fast==][==slow==][render HTML]──────────► browser
+Browser:                               [display page]
+
+WITH STREAMING:
+Server:  [==fast==][render HTML + fallback]──────────► browser (fast data visible)
+Server:            [==slow==]────────────────────────► browser (streams in later)
+Browser: [fast data + spinner]              [spinner → real slow data]</div>
+
+    <h3 class="subhead">The Three Steps</h3>
+
+    <pre><span class="cm">// Step 1: Do NOT await the slow prefetch</span>
+queryClient.<span class="fn">prefetchQuery</span>({
+  queryKey: [<span class="str">'recommendations'</span>],
+  queryFn: fetchRecommendations,  <span class="cm">// No await — starts but doesn't block</span>
+})
+</pre>
+
+    <pre><span class="cm">// Step 2: Include 'pending' queries in dehydrate</span>
+<span class="kw">import</span> { dehydrate, defaultShouldDehydrateQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="kw">const</span> dehydratedState = <span class="fn">dehydrate</span>(queryClient, {
+  shouldDehydrateQuery: (query) =>
+    <span class="fn">defaultShouldDehydrateQuery</span>(query) || query.state.status === <span class="str">'pending'</span>,
+})
+</pre>
+
+    <pre><span class="cm">// Step 3: useSuspenseQuery in Client Component</span>
+<span class="str">'use client'</span>
+<span class="kw">import</span> { useSuspenseQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="kw">function</span> <span class="fn">Recommendations</span>() {
+  <span class="cm">// Throws a Promise if data isn't ready — React catches at nearest Suspense</span>
+  <span class="kw">const</span> { data: recs } = <span class="fn">useSuspenseQuery</span>({
+    queryKey: [<span class="str">'recommendations'</span>],
+    queryFn: fetchRecommendations,
+  })
+  <span class="kw">return</span> <span class="tag-el">&lt;ul&gt;</span>{recs.<span class="fn">map</span>(r => <span class="tag-el">&lt;li</span> <span class="attr">key</span>={r.id}<span class="tag-el">&gt;</span>{r.title}<span class="tag-el">&lt;/li&gt;</span>)}<span class="tag-el">&lt;/ul&gt;</span>
+}
+
+<span class="cm">// Wrap in Suspense boundary</span>
+<span class="tag-el">&lt;Suspense</span> <span class="attr">fallback</span>={<span class="tag-el">&lt;RecommendationsSkeleton /&gt;</span>}<span class="tag-el">&gt;</span>
+  <span class="tag-el">&lt;Recommendations /&gt;</span>
+<span class="tag-el">&lt;/Suspense&gt;</span>
+</pre>
+
+    <h3 class="subhead">useQuery vs useSuspenseQuery</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>useQuery</th><th>useSuspenseQuery</th></tr></thead>
+        <tbody>
+          <tr><td>Returns <code>isPending</code></td><td>Yes</td><td>No — always has data when it returns</td></tr>
+          <tr><td>Triggers Suspense</td><td>No</td><td>Yes</td></tr>
+          <tr><td><code>enabled</code> option</td><td>Yes</td><td>No — always fetches</td></tr>
+          <tr><td>Needs <code>&lt;Suspense&gt;</code> wrapper</td><td>No</td><td>Yes (required)</td></tr>
+          <tr><td>Error handling</td><td><code>isError</code> flag</td><td>Throws to nearest Error Boundary</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="subhead">When to Stream vs When to Await</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data type</th><th>Strategy</th></tr></thead>
+        <tbody>
+          <tr><td>Critical above-the-fold content</td><td><code>await prefetchQuery</code></td></tr>
+          <tr><td>Below-the-fold (recommendations)</td><td>No <code>await</code> + Suspense</td></tr>
+          <tr><td>User-specific personalization (slow DB join)</td><td>No <code>await</code> + Suspense</td></tr>
+          <tr><td>SEO-critical content</td><td><code>await</code> — must be in initial HTML</td></tr>
+          <tr><td>Data loads in &lt; 100ms</td><td><code>await</code> — streaming overhead not worth it</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Not setting <code>shouldDehydrateQuery</code> to include <code>'pending'</code> → client starts fresh fetch instead of waiting for stream.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Using <code>useQuery</code> instead of <code>useSuspenseQuery</code> → no Suspense trigger → manual loading state needed.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">CRASH</span><span>Missing <code>&lt;Suspense&gt;</code> boundary around <code>useSuspenseQuery</code> → unhandled Promise error.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">PERF</span><span>Awaiting the "streaming" query defeats the purpose — page blocks on it.</span></div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Don't <code>await</code> slow queries — let them stream in via Suspense.</li>
+        <li>Set <code>shouldDehydrateQuery</code> to include <code>'pending'</code> state queries in dehydrated output.</li>
+        <li>Use <code>useSuspenseQuery</code> (not <code>useQuery</code>) in Client Components that should suspend.</li>
+        <li>Always wrap <code>useSuspenseQuery</code> consumers in <code>&lt;Suspense fallback={...}&gt;</code>.</li>
+        <li>Streaming is ideal for non-critical, slow, or personalized data; <code>await</code> for critical above-the-fold data.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 6
+  ───────────────────────────────────────────── -->
+  <section id="m6">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <h2>Non-JSON Data Serialization</h2>
+      <span class="tag tag-pattern">Pattern</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Dehydration converts your cache to JSON. Date, BigInt, and class instances can't be represented in plain JSON — custom serializers handle them correctly.</div>
+      <div class="tech-def"><code>dehydrate()</code> and <code>hydrate()</code> accept <code>serializeData</code> and <code>deserializeData</code> callbacks. These transform data at the boundary between server (Node.js objects) and client (JSON in HTML). Without custom serializers, <code>Date</code> becomes a string, <code>BigInt</code> throws, and class instances become plain objects.</div>
+    </div>
+
+    <pre><span class="cm">// ❌ Without serializer — Date becomes a string after hydration</span>
+<span class="kw">const</span> todo = { id: <span class="num">1</span>, createdAt: <span class="kw">new</span> <span class="fn">Date</span>(<span class="str">'2024-01-15'</span>) }
+<span class="cm">// After JSON.stringify → parse: { id: 1, createdAt: "2024-01-15T00:00:00.000Z" }</span>
+<span class="cm">// todo.createdAt.toLocaleDateString() → TypeError: not a function ❌</span>
+</pre>
+
+    <pre><span class="cm">// ✅ With superjson — Date survives dehydration/hydration intact</span>
+<span class="kw">import</span> superjson <span class="kw">from</span> <span class="str">'superjson'</span>
+
+<span class="cm">// Server Component:</span>
+<span class="kw">const</span> dehydratedState = <span class="fn">dehydrate</span>(queryClient, {
+  serializeData: superjson.serialize,
+})
+
+<span class="cm">// Client (providers.tsx or HydrationBoundary):</span>
+<span class="tag-el">&lt;HydrationBoundary</span>
+  <span class="attr">state</span>={dehydratedState}
+  <span class="attr">options</span>={{ deserializeData: superjson.deserialize }}
+<span class="tag-el">&gt;</span>
+  {children}
+<span class="tag-el">&lt;/HydrationBoundary&gt;</span>
+</pre>
+
+    <div class="two-col">
+      <div class="use-col">
+        <h4>When to use custom serializers</h4>
+        <ul class="check">
+          <li>API returns Date objects (Prisma, ORMs)</li>
+          <li>BigInt for IDs or financial amounts</li>
+          <li>Custom class instances (Money, Decimal)</li>
+          <li>undefined or Map/Set in response data</li>
+        </ul>
+      </div>
+      <div class="not-col">
+        <h4>When NOT to add serializers</h4>
+        <ul class="cross">
+          <li>API already returns ISO date strings — handle as strings</li>
+          <li>Adding superjson "just in case" — add when you hit the problem</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Standard <code>dehydrate</code> uses JSON — <code>Date</code> becomes string, <code>BigInt</code> throws.</li>
+        <li>Use <code>serializeData</code> in <code>dehydrate</code> + <code>deserializeData</code> in <code>HydrationBoundary</code>.</li>
+        <li><code>superjson</code> is the community-standard solution for extended JSON serialization.</li>
+        <li>Add serializers only when you hit the problem — not preemptively.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 7
+  ───────────────────────────────────────────── -->
+  <section id="m7">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <h2>Route Handlers with React Query</h2>
+      <span class="tag tag-pattern">Pattern</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Route Handlers (app/api/route.ts files) are server-side endpoints. Client Components call them via fetch; Server Components should call data functions directly — no HTTP hop.</div>
+      <div class="tech-def">A Route Handler handles HTTP requests. A <code>queryFn</code> fetches data. The chain: <code>queryFn → fetch('/api/...') → Route Handler → database</code>. When you're already on the server (in a Server Component), the Route Handler adds a pointless network round-trip.</div>
+    </div>
+
+    <h3 class="subhead">The Right Architecture</h3>
+    <div class="diagram">app/
+  api/
+    todos/
+      route.ts           ← HTTP API for external + client consumers
+  lib/
+    data/
+      todos.ts           ← Pure data functions (direct DB calls)
+  todos/
+    page.tsx             ← Server Component: imports lib/data directly
+    todo-list.tsx        ← Client Component: calls /api/todos via fetch</div>
+
+    <pre><span class="cm">// ❌ WRONG — Server Component calling its own Route Handler</span>
+<span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({
+  queryKey: [<span class="str">'todos'</span>],
+  queryFn: <span class="kw">async</span> () => {
+    <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">'http://localhost:3000/api/todos'</span>) <span class="cm">// ❌ loopback HTTP</span>
+    <span class="kw">return</span> res.<span class="fn">json</span>()
+  },
+})
+</pre>
+    <pre><span class="cm">// ✅ CORRECT — Server Component calling data function directly</span>
+<span class="kw">import</span> { getTodos } <span class="kw">from</span> <span class="str">'@/lib/data/todos'</span>  <span class="cm">// Direct DB call — no HTTP</span>
+
+<span class="kw">await</span> queryClient.<span class="fn">prefetchQuery</span>({
+  queryKey: [<span class="str">'todos'</span>],
+  queryFn: getTodos,  <span class="cm">// ✅ Fast, co-located with DB</span>
+})
+</pre>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Route Handlers are for <strong>external</strong> or <strong>client-side</strong> consumers — not for Server Component prefetches.</li>
+        <li>Server Components should import and call data functions directly (no HTTP hop).</li>
+        <li>Client Components must use HTTP (<code>fetch</code>) to reach data — route handlers are correct here.</li>
+        <li>Structure: <code>lib/data/</code> for pure data functions, <code>app/api/</code> for HTTP wrappers around them.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 8
+  ───────────────────────────────────────────── -->
+  <section id="m8">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <h2>Authentication &amp; Protected Queries</h2>
+      <span class="tag tag-pattern">Pattern</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Auth credentials go in your queryFn — never in the query key. Use enabled to guard queries, QueryCache onError for global 401 handling, and queryClient.clear() on logout.</div>
+    </div>
+
+    <pre><span class="cm">// Pattern 1: Auth headers in queryFn</span>
+<span class="kw">async function</span> <span class="fn">authedFetch</span>(url: <span class="type">string</span>) {
+  <span class="kw">const</span> session = <span class="kw">await</span> <span class="fn">getSession</span>()
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(url, {
+    headers: { Authorization: <span class="str">`Bearer <span class="kw">${session?.token}</span>`</span> },
+  })
+  <span class="kw">if</span> (res.status === <span class="num">401</span>) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'UNAUTHORIZED'</span>)
+  <span class="kw">if</span> (!res.ok) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">`HTTP <span class="kw">${res.status}</span>`</span>)
+  <span class="kw">return</span> res.<span class="fn">json</span>()
+}
+</pre>
+
+    <pre><span class="cm">// Pattern 2: ❌ Token in key vs ✅ Token in queryFn</span>
+<span class="cm">// ❌ Token in key — every token refresh = new cache entry (miss!)</span>
+<span class="fn">useQuery</span>({ queryKey: [<span class="str">'profile'</span>, session.token], queryFn: ... })
+
+<span class="cm">// ✅ Stable key, token added inside queryFn at request time</span>
+<span class="fn">useQuery</span>({ queryKey: [<span class="str">'profile'</span>], queryFn: () => <span class="fn">authedFetch</span>(<span class="str">'/api/profile'</span>) })
+</pre>
+
+    <pre><span class="cm">// Pattern 3: Global 401 handling via QueryCache</span>
+<span class="kw">const</span> clientRef = <span class="fn">useRef</span>(<span class="kw">null</span>)
+<span class="kw">if</span> (!clientRef.current) {
+  clientRef.current = <span class="kw">new</span> <span class="fn">QueryClient</span>({
+    queryCache: <span class="kw">new</span> <span class="fn">QueryCache</span>({
+      onError: (error) => {
+        <span class="kw">if</span> (error.message === <span class="str">'UNAUTHORIZED'</span>) {
+          router.<span class="fn">push</span>(<span class="str">'/login'</span>)  <span class="cm">// Redirect globally — no per-query handling</span>
+        }
+      },
+    }),
+  })
+}
+</pre>
+
+    <pre><span class="cm">// Pattern 4: Conditional query with enabled</span>
+<span class="kw">const</span> { data: profile } = <span class="fn">useQuery</span>({
+  queryKey: [<span class="str">'profile'</span>],
+  queryFn: () => <span class="fn">authedFetch</span>(<span class="str">'/api/profile'</span>),
+  enabled: status === <span class="str">'authenticated'</span>,  <span class="cm">// Only fetch when logged in</span>
+})
+</pre>
+
+    <pre><span class="cm">// Pattern 5: Logout — clear ALL cached data</span>
+<span class="kw">const</span> <span class="fn">handleLogout</span> = <span class="kw">async</span> () => {
+  <span class="kw">await</span> <span class="fn">signOut</span>({ redirect: <span class="kw">false</span> })
+  queryClient.<span class="fn">clear</span>()          <span class="cm">// CRITICAL: prevents data leaking to next user</span>
+  window.location.href = <span class="str">'/login'</span>
+}
+</pre>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">SECURITY</span><span>Not calling <code>queryClient.clear()</code> on logout → next user sees previous user's data.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">PERF</span><span>Auth token in query key → cache miss on every token refresh. Keep tokens in <code>queryFn</code> only.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>No <code>enabled</code> guard → <code>queryFn</code> runs before session loads → 401 on first request.</span></div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Auth credentials belong in <code>queryFn</code>, never in <code>queryKey</code>.</li>
+        <li>Use <code>enabled</code> to prevent queries from running before session is available.</li>
+        <li>Use <code>QueryCache</code> <code>onError</code> for centralized 401 handling — define once, apply everywhere.</li>
+        <li>Call <code>queryClient.clear()</code> on logout to prevent data leaking between users.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 9
+  ───────────────────────────────────────────── -->
+  <section id="m9">
+    <div class="section-header">
+      <div class="section-num">9</div>
+      <h2>Pagination in Next.js</h2>
+      <span class="tag tag-pattern">Pattern</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Pagination loads data in pages. placeholderData: keepPreviousData keeps the current page visible while the next page loads — no loading flash.</div>
+    </div>
+
+    <div class="warn-block"><strong>v4 → v5 migration trap:</strong> The <code>keepPreviousData: true</code> boolean was removed. In v5, import <code>keepPreviousData</code> from the library and use <code>placeholderData: keepPreviousData</code>.</div>
+
+    <pre><span class="cm">// v4 ❌</span>
+<span class="fn">useQuery</span>({ queryKey: [<span class="str">'todos'</span>, page], keepPreviousData: <span class="kw">true</span> })
+
+<span class="cm">// v5 ✅</span>
+<span class="kw">import</span> { keepPreviousData } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="fn">useQuery</span>({ queryKey: [<span class="str">'todos'</span>, page], placeholderData: keepPreviousData })
+</pre>
+
+    <pre><span class="str">'use client'</span>
+<span class="kw">import</span> { useQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> { keepPreviousData } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">'react'</span>
+
+<span class="kw">export function</span> <span class="fn">PaginatedTodos</span>() {
+  <span class="kw">const</span> [page, setPage] = <span class="fn">useState</span>(<span class="num">1</span>)
+
+  <span class="kw">const</span> { data, isPending, isPlaceholderData } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'todos'</span>, page],                  <span class="cm">// Key changes on page change</span>
+    queryFn: () => <span class="fn">fetchTodosPage</span>(page),
+    placeholderData: keepPreviousData,            <span class="cm">// Show previous page while next loads</span>
+    staleTime: <span class="num">5</span> * <span class="num">60</span> * <span class="num">1000</span>,
+  })
+
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;div&gt;</span>
+      <span class="tag-el">&lt;div</span> <span class="attr">style</span>={{ opacity: isPlaceholderData ? <span class="num">0.5</span> : <span class="num">1</span> }}<span class="tag-el">&gt;</span>  <span class="cm">{/* dim while loading */}</span>
+        {data?.todos.<span class="fn">map</span>(todo => <span class="tag-el">&lt;div</span> <span class="attr">key</span>={todo.id}<span class="tag-el">&gt;</span>{todo.title}<span class="tag-el">&lt;/div&gt;</span>)}
+      <span class="tag-el">&lt;/div&gt;</span>
+      <span class="tag-el">&lt;button</span> <span class="attr">onClick</span>={() => <span class="fn">setPage</span>(p => p - <span class="num">1</span>)} <span class="attr">disabled</span>={page === <span class="num">1</span>}<span class="tag-el">&gt;</span>Prev<span class="tag-el">&lt;/button&gt;</span>
+      <span class="tag-el">&lt;button</span>
+        <span class="attr">onClick</span>={() => <span class="fn">setPage</span>(p => p + <span class="num">1</span>)}
+        <span class="attr">disabled</span>={isPlaceholderData || page === data?.totalPages}
+      <span class="tag-el">&gt;</span>Next<span class="tag-el">&lt;/button&gt;</span>
+    <span class="tag-el">&lt;/div&gt;</span>
+  )
+}
+</pre>
+
+    <h3 class="subhead">Eager Next-Page Prefetch</h3>
+    <pre><span class="kw">import</span> { useQueryClient } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> { useEffect } <span class="kw">from</span> <span class="str">'react'</span>
+
+<span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+<span class="cm">// When current page data loads, prefetch next page in background</span>
+<span class="fn">useEffect</span>(() => {
+  <span class="kw">if</span> (data?.totalPages && page < data.totalPages) {
+    queryClient.<span class="fn">prefetchQuery</span>({
+      queryKey: [<span class="str">'todos'</span>, page + <span class="num">1</span>],
+      queryFn: () => <span class="fn">fetchTodosPage</span>(page + <span class="num">1</span>),
+    })
+  }
+}, [page, data, queryClient])
+</pre>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>In v5, use <code>placeholderData: keepPreviousData</code> (imported), not the v4 <code>keepPreviousData: true</code> boolean.</li>
+        <li><code>isPlaceholderData</code> is <code>true</code> while new page is loading — use for visual feedback (opacity).</li>
+        <li>Include page number in <code>queryKey</code> so each page has its own cache entry.</li>
+        <li>Prefetch the next page eagerly in <code>useEffect</code> for instant pagination navigation.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 10
+  ───────────────────────────────────────────── -->
+  <section id="m10">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <h2>Infinite Scroll in Next.js</h2>
+      <span class="tag tag-advanced">Advanced</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">useInfiniteQuery manages multiple pages of data. IntersectionObserver triggers fetchNextPage when a sentinel element enters the viewport.</div>
+      <div class="tech-def"><code>useInfiniteQuery</code> stores an array of pages (<code>data.pages</code>) rather than a single result. It calls <code>queryFn</code> with a <code>pageParam</code> value controlled by <code>getNextPageParam</code>. When <code>fetchNextPage()</code> is called, it appends a new page without replacing previous ones.</div>
+    </div>
+
+    <h3 class="subhead">API Reference</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Option/Return</th><th>Type</th><th>Default</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>initialPageParam</code></td><td><code>unknown</code></td><td>Required in v5</td><td>Starting value for <code>pageParam</code> on first fetch</td></tr>
+          <tr><td><code>getNextPageParam</code></td><td><code>(lastPage, allPages) =&gt; unknown | undefined</code></td><td>—</td><td>Return <code>undefined</code> to signal no more pages</td></tr>
+          <tr><td><code>fetchNextPage()</code></td><td><code>() =&gt; Promise</code></td><td>—</td><td>Loads the next page using the returned <code>pageParam</code></td></tr>
+          <tr><td><code>hasNextPage</code></td><td><code>boolean</code></td><td>—</td><td><code>true</code> if <code>getNextPageParam</code> returned non-undefined</td></tr>
+          <tr><td><code>isFetchingNextPage</code></td><td><code>boolean</code></td><td>—</td><td><code>true</code> while the next page fetch is in flight</td></tr>
+          <tr><td><code>data.pages</code></td><td><code>TData[]</code></td><td>—</td><td>Array of all page results — flatten to render</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="warn-block"><strong>v5 Breaking Change:</strong> <code>pageParam</code> no longer defaults to <code>undefined</code>. You must provide <code>initialPageParam</code> explicitly. TypeScript will enforce this.</div>
+
+    <pre><span class="str">'use client'</span>
+<span class="kw">import</span> { useInfiniteQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+<span class="kw">import</span> { useEffect, useRef } <span class="kw">from</span> <span class="str">'react'</span>
+
+<span class="kw">interface</span> <span class="type">FeedPage</span> { posts: Post[]; nextCursor: <span class="type">number</span> | <span class="kw">null</span> }
+
+<span class="kw">export function</span> <span class="fn">InfiniteFeed</span>() {
+  <span class="kw">const</span> sentinelRef = <span class="fn">useRef</span>&lt;HTMLDivElement | <span class="kw">null</span>&gt;(<span class="kw">null</span>)
+
+  <span class="kw">const</span> {
+    data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending,
+  } = <span class="fn">useInfiniteQuery</span>({
+    queryKey: [<span class="str">'feed'</span>],
+    queryFn: ({ pageParam }) => <span class="fn">fetchFeedPage</span>(pageParam <span class="kw">as</span> <span class="type">number</span>),
+    initialPageParam: <span class="num">0</span>,                              <span class="cm">// Required in v5</span>
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? <span class="kw">undefined</span>,
+  })
+
+  <span class="cm">// IntersectionObserver — watch the sentinel div at the bottom</span>
+  <span class="fn">useEffect</span>(() => {
+    <span class="kw">const</span> sentinel = sentinelRef.current
+    <span class="kw">if</span> (!sentinel) <span class="kw">return</span>
+    <span class="kw">const</span> observer = <span class="kw">new</span> <span class="fn">IntersectionObserver</span>(
+      (entries) => {
+        <span class="kw">if</span> (entries[<span class="num">0</span>].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          <span class="fn">fetchNextPage</span>()  <span class="cm">// Gate: only if there's more AND not already loading</span>
+        }
+      },
+      { rootMargin: <span class="str">'100px'</span> }
+    )
+    observer.<span class="fn">observe</span>(sentinel)
+    <span class="kw">return</span> () => observer.<span class="fn">disconnect</span>()
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+
+  <span class="kw">if</span> (isPending) <span class="kw">return</span> <span class="tag-el">&lt;div&gt;</span>Loading feed...<span class="tag-el">&lt;/div&gt;</span>
+
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;div&gt;</span>
+      {data.pages.<span class="fn">map</span>((page, i) => (
+        <span class="tag-el">&lt;div</span> <span class="attr">key</span>={i}<span class="tag-el">&gt;</span>
+          {page.posts.<span class="fn">map</span>(post => (
+            <span class="tag-el">&lt;div</span> <span class="attr">key</span>={post.id}<span class="tag-el">&gt;</span>{post.title}<span class="tag-el">&lt;/div&gt;</span>
+          ))}
+        <span class="tag-el">&lt;/div&gt;</span>
+      ))}
+      <span class="tag-el">&lt;div</span> <span class="attr">ref</span>={sentinelRef} <span class="tag-el">/&gt;</span>  <span class="cm">{/* Sentinel — triggers load on scroll */}</span>
+      {isFetchingNextPage && <span class="tag-el">&lt;div&gt;</span>Loading more...<span class="tag-el">&lt;/div&gt;</span>}
+      {!hasNextPage && <span class="tag-el">&lt;div&gt;</span>End of feed<span class="tag-el">&lt;/div&gt;</span>}
+    <span class="tag-el">&lt;/div&gt;</span>
+  )
+}
+</pre>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">v5</span><span>Missing <code>initialPageParam</code> → TypeScript error or incorrect first fetch.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span><code>getNextPageParam</code> returning <code>null</code> instead of <code>undefined</code> → <code>hasNextPage</code> always <code>true</code> → infinite fetch loop. Return <code>undefined</code>.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">PERF</span><span>Not gating <code>fetchNextPage</code> with <code>!isFetchingNextPage</code> → duplicate page fetches when observer fires multiple times.</span></div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li><code>useInfiniteQuery</code> stores all pages in <code>data.pages</code> — an array of page results.</li>
+        <li><code>initialPageParam</code> is required in v5 (was optional in v4).</li>
+        <li><code>getNextPageParam</code> returning <code>undefined</code> signals no more pages (<code>hasNextPage</code> becomes <code>false</code>).</li>
+        <li>Always gate <code>fetchNextPage</code> with <code>hasNextPage && !isFetchingNextPage</code>.</li>
+        <li>Use <code>IntersectionObserver</code> with a sentinel element — put it in <code>useEffect</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 11
+  ───────────────────────────────────────────── -->
+  <section id="m11">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <h2>Optimistic Updates in Next.js</h2>
+      <span class="tag tag-advanced">Advanced</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">Optimistic updates immediately change the UI as if the server request already succeeded, then roll back if the server returns an error.</div>
+      <div class="tech-def">Three mutation callbacks: <code>onMutate</code> (update cache + save snapshot), <code>onError</code> (restore snapshot), <code>onSettled</code> (invalidate to sync with server). This is the same pattern as in standard React — in Next.js, Server Actions can serve as the <code>mutationFn</code>.</div>
+    </div>
+
+    <h3 class="subhead">The Three-Callback Pattern</h3>
+    <pre><span class="kw">export function</span> <span class="fn">useCreateTodo</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+  <span class="kw">return</span> <span class="fn">useMutation</span>&lt;Todo, Error, { title: <span class="type">string</span> }, { snapshot: Todo[] }&gt;({
+    mutationFn: (vars) =>
+      <span class="fn">fetch</span>(<span class="str">'/api/todos'</span>, {
+        method: <span class="str">'POST'</span>,
+        headers: { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+        body: JSON.<span class="fn">stringify</span>(vars),
+      }).<span class="fn">then</span>(res => {
+        <span class="kw">if</span> (!res.ok) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'Failed'</span>)
+        <span class="kw">return</span> res.<span class="fn">json</span>()
+      }),
+
+    <span class="cm">// 1. BEFORE request: optimistically update the cache</span>
+    onMutate: <span class="kw">async</span> (newTodo) => {
+      <span class="kw">await</span> queryClient.<span class="fn">cancelQueries</span>({ queryKey: [<span class="str">'todos'</span>] })  <span class="cm">// Cancel in-flight refetch</span>
+      <span class="kw">const</span> snapshot = queryClient.<span class="fn">getQueryData</span>&lt;Todo[]&gt;([<span class="str">'todos'</span>]) ?? []  <span class="cm">// Snapshot</span>
+      queryClient.<span class="fn">setQueryData</span>&lt;Todo[]&gt;([<span class="str">'todos'</span>], (old = []) => [
+        ...old,
+        { id: Date.<span class="fn">now</span>(), title: newTodo.title, done: <span class="kw">false</span> }, <span class="cm">// Temp ID</span>
+      ])
+      <span class="kw">return</span> { snapshot }  <span class="cm">// Returned as context in onError</span>
+    },
+
+    <span class="cm">// 2. IF request fails: roll back to snapshot</span>
+    onError: (_err, _vars, context) => {
+      <span class="kw">if</span> (context?.snapshot) {
+        queryClient.<span class="fn">setQueryData</span>([<span class="str">'todos'</span>], context.snapshot)
+      }
+    },
+
+    <span class="cm">// 3. AFTER success OR error: sync with server</span>
+    <span class="cm">// onSettled is safer than onSuccess — runs regardless of outcome</span>
+    onSettled: () => {
+      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'todos'</span>] })
+    },
+  })
+}
+</pre>
+
+    <h3 class="subhead">Server Action as mutationFn</h3>
+    <pre><span class="cm">// app/todos/actions.ts</span>
+<span class="str">'use server'</span>
+<span class="kw">import</span> { revalidatePath } <span class="kw">from</span> <span class="str">'next/cache'</span>
+
+<span class="kw">export async function</span> <span class="fn">createTodo</span>(title: <span class="type">string</span>): <span class="kw">Promise</span>&lt;Todo&gt; {
+  <span class="kw">const</span> todo = <span class="kw">await</span> db.todos.<span class="fn">create</span>({ data: { title } })
+  <span class="fn">revalidatePath</span>(<span class="str">'/todos'</span>)  <span class="cm">// Invalidate Next.js server cache</span>
+  <span class="kw">return</span> todo
+}
+
+<span class="cm">// Hook using Server Action as mutationFn</span>
+<span class="kw">return</span> <span class="fn">useMutation</span>({
+  mutationFn: (vars: { title: <span class="type">string</span> }) => <span class="fn">createTodo</span>(vars.title),
+  onMutate: ...,  <span class="cm">// optimistic update</span>
+  onError: ...,   <span class="cm">// rollback</span>
+  onSettled: () => {
+    queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'todos'</span>] })
+    <span class="cm">// revalidatePath() inside Server Action handles Next.js cache</span>
+  },
+})
+</pre>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Not calling <code>cancelQueries</code> in <code>onMutate</code> → in-flight refetch overwrites optimistic update. Always <code>await cancelQueries</code> first.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Using <code>onSuccess</code> instead of <code>onSettled</code> for invalidation → cache never invalidated when mutation errors.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Not returning context from <code>onMutate</code> → <code>onError</code> has no snapshot to roll back to.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Mutating array directly in <code>setQueryData</code> → reference equality breaks → no re-render. Always return new array: <code>[...old, newItem]</code>.</span></div>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li>Three callbacks: <code>onMutate</code> (optimistic + snapshot), <code>onError</code> (rollback), <code>onSettled</code> (invalidate).</li>
+        <li>Always <code>await cancelQueries</code> before <code>setQueryData</code> in <code>onMutate</code>.</li>
+        <li><code>onSettled</code> is safer than <code>onSuccess</code> — it runs on both success and error.</li>
+        <li>Server Actions can be used as <code>mutationFn</code> — they combine well with optimistic updates.</li>
+        <li>Use <code>revalidatePath</code> inside Server Actions for Next.js cache; <code>invalidateQueries</code> for React Query cache.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       MODULE 12
+  ───────────────────────────────────────────── -->
+  <section id="m12">
+    <div class="section-header">
+      <div class="section-num">12</div>
+      <h2>Error Boundaries in Next.js</h2>
+      <span class="tag tag-infra">Infrastructure</span>
+    </div>
+
+    <div class="card definition">
+      <h3>Definition</h3>
+      <div class="simple-def">error.tsx files serve as error boundaries for their route segment. throwOnError on useQuery pushes errors up to the nearest boundary instead of returning them as flags.</div>
+      <div class="tech-def">React error boundaries catch errors thrown during render. TanStack Query's <code>throwOnError</code> option causes <code>useQuery</code>/<code>useSuspenseQuery</code> to throw their error instead of returning it in <code>isError</code>. In Next.js, <code>error.tsx</code> is the error boundary; <code>loading.tsx</code> is the Suspense fallback.</div>
+    </div>
+
+    <pre><span class="cm">// app/todos/error.tsx — must be 'use client'</span>
+<span class="str">'use client'</span>
+
+<span class="kw">interface</span> <span class="type">ErrorPageProps</span> {
+  error: Error &amp; { digest?: <span class="type">string</span> }
+  reset: () => <span class="kw">void</span>  <span class="cm">// Retries the Server Component render</span>
+}
+
+<span class="kw">export default function</span> <span class="fn">ErrorPage</span>({ error, reset }: <span class="type">ErrorPageProps</span>) {
+  <span class="kw">return</span> (
+    <span class="tag-el">&lt;div&gt;</span>
+      <span class="tag-el">&lt;h2&gt;</span>Something went wrong<span class="tag-el">&lt;/h2&gt;</span>
+      <span class="tag-el">&lt;p&gt;</span>{error.message}<span class="tag-el">&lt;/p&gt;</span>
+      <span class="tag-el">&lt;button</span> <span class="attr">onClick</span>={reset}<span class="tag-el">&gt;</span>Try again<span class="tag-el">&lt;/button&gt;</span>
+    <span class="tag-el">&lt;/div&gt;</span>
+  )
+}
+</pre>
+
+    <h3 class="subhead">Connecting React Query to Error Boundaries</h3>
+    <pre><span class="cm">// Per-query</span>
+<span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+  queryKey: [<span class="str">'todos'</span>],
+  queryFn: fetchTodos,
+  throwOnError: <span class="kw">true</span>,  <span class="cm">// Throws to nearest ErrorBoundary</span>
+})
+
+<span class="cm">// Global via QueryClient defaults</span>
+<span class="kw">new</span> <span class="fn">QueryClient</span>({
+  defaultOptions: {
+    queries: {
+      throwOnError: (error) => (error <span class="kw">as any</span>).status >= <span class="num">500</span>,
+      <span class="cm">// 4xx: handled locally (validation msgs); 5xx: goes to boundary</span>
+    },
+  },
+})
+</pre>
+
+    <h3 class="subhead">notFound() vs throw</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>What to Use</th><th>Renders</th></tr></thead>
+        <tbody>
+          <tr><td>Resource doesn't exist (404)</td><td><code>notFound()</code></td><td><code>not-found.tsx</code></td></tr>
+          <tr><td>Server/fetch error (500)</td><td><code>throw new Error(...)</code></td><td><code>error.tsx</code></td></tr>
+          <tr><td>Unauthorized (401)</td><td><code>throw</code> → <code>QueryCache.onError</code></td><td>Redirect to login</td></tr>
+          <tr><td>Validation error (400)</td><td>Return in data, handle in UI</td><td>Inline error message</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre><span class="kw">import</span> { notFound } <span class="kw">from</span> <span class="str">'next/navigation'</span>
+
+<span class="kw">const</span> queryFn = <span class="kw">async</span> ({ queryKey: [, id] }: QueryFunctionContext) => {
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/api/products/<span class="kw">${id}</span>`</span>)
+  <span class="kw">if</span> (res.status === <span class="num">404</span>) <span class="fn">notFound</span>()  <span class="cm">// → not-found.tsx</span>
+  <span class="kw">if</span> (!res.ok) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'Server error'</span>)  <span class="cm">// → error.tsx</span>
+  <span class="kw">return</span> res.<span class="fn">json</span>()
+}
+</pre>
+
+    <h3 class="subhead">useSuspenseQuery + Error Boundary + Suspense</h3>
+    <pre><span class="cm">{/* error.tsx provides ErrorBoundary; loading.tsx provides Suspense fallback */}</span>
+<span class="cm">{/* No manual wrappers needed — Next.js creates them from file conventions */}</span>
+<span class="str">'use client'</span>
+<span class="kw">import</span> { useSuspenseQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="kw">export default function</span> <span class="fn">ProductDetails</span>({ id }: { id: <span class="type">number</span> }) {
+  <span class="cm">// Always throws on error (no isError to check)</span>
+  <span class="cm">// Always suspends if data isn't ready (no isPending to check)</span>
+  <span class="kw">const</span> { data: product } = <span class="fn">useSuspenseQuery</span>({
+    queryKey: [<span class="str">'product'</span>, id],
+    queryFn: () => <span class="fn">fetchProduct</span>(id),
+  })
+
+  <span class="kw">return</span> <span class="tag-el">&lt;div&gt;</span>{product.name}<span class="tag-el">&lt;/div&gt;</span>
+}
+</pre>
+
+    <div class="card error-card">
+      <h3>Common Mistakes</h3>
+      <div class="mistake-row"><span class="mistake-tag">BUILD</span><span><code>error.tsx</code> without <code>'use client'</code> → build error. Error boundaries must be Client Components.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">CRASH</span><span>No error boundary around <code>useSuspenseQuery</code> → unhandled thrown error crashes the app.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">UX</span><span>Using <code>notFound()</code> for 500 errors → wrong page type shown. <code>notFound()</code> is for 404 only.</span></div>
+      <div class="mistake-row"><span class="mistake-tag">BUG</span><span>Returning error object from <code>queryFn</code> instead of throwing → <code>isError</code> stays false. Always <code>throw</code>.</span></div>
+    </div>
+
+    <div class="challenge">
+      <h3>Practice Challenge</h3>
+      <ol>
+        <li>Build a <code>&lt;ProductPage&gt;</code> with <code>useSuspenseQuery</code>.</li>
+        <li><code>queryFn</code> calls <code>notFound()</code> on 404 and throws on 500.</li>
+        <li>Create <code>loading.tsx</code> (skeleton) and <code>error.tsx</code> (error UI with reset button).</li>
+        <li>Simulate a 500 response — verify <code>error.tsx</code> renders.</li>
+        <li>Click the reset button — verify the Server Component re-renders.</li>
+      </ol>
+    </div>
+
+    <div class="takeaways">
+      <h3>Key Takeaways</h3>
+      <ul>
+        <li><code>error.tsx</code> must be <code>'use client'</code> — it's the error boundary for the route segment.</li>
+        <li><code>throwOnError: true</code> propagates query errors to the nearest error boundary.</li>
+        <li><code>useSuspenseQuery</code> always throws on error — an error boundary is required.</li>
+        <li>Use <code>notFound()</code> for 404 resources; throw <code>Error</code> for server failures.</li>
+        <li><code>reset()</code> in <code>error.tsx</code> retries the entire route segment's Server Component render.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       FULL CHECKLIST
+  ───────────────────────────────────────────── -->
+  <section id="checklist">
+    <div class="section-header">
+      <div class="section-num" style="background:var(--accent2); color:#000">✓</div>
+      <h2>Phase 4 — Full Concept Checklist</h2>
+    </div>
+
+    <h3 class="subhead">Setup</h3>
+    <div class="checklist">
+      <div class="checklist-item"><span class="tick">✅</span><span>getQueryClient() with React cache() for per-request server isolation</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>QueryClient singleton via useRef in providers.tsx</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>'use client' requirement for QueryClientProvider</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>staleTime in server QueryClient to prevent immediate client re-fetch</span></div>
+    </div>
+
+    <h3 class="subhead">Server vs Client</h3>
+    <div class="checklist">
+      <div class="checklist-item"><span class="tick">✅</span><span>Server Components: prefetch only, no hooks</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Client Components: consume via useQuery / useSuspenseQuery</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Data ownership rule: one key, one owner</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>When to skip React Query (pure async Server Components)</span></div>
+    </div>
+
+    <h3 class="subhead">Prefetching &amp; Dehydration</h3>
+    <div class="checklist">
+      <div class="checklist-item"><span class="tick">✅</span><span>prefetchQuery → dehydrate → HydrationBoundary → useQuery flow</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Query key must match exactly between server and client</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>await prefetchQuery before dehydrate</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Promise.all for parallel prefetching (no serial waterfall)</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Nested HydrationBoundary placement strategy</span></div>
+    </div>
+
+    <h3 class="subhead">Streaming</h3>
+    <div class="checklist">
+      <div class="checklist-item"><span class="tick">✅</span><span>Don't await slow queries — let them stream</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>shouldDehydrateQuery including 'pending' state</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>useSuspenseQuery for streaming consumer components</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Suspense boundary requirement around useSuspenseQuery</span></div>
+    </div>
+
+    <h3 class="subhead">Auth, Pagination, Infinite Scroll</h3>
+    <div class="checklist">
+      <div class="checklist-item"><span class="tick">✅</span><span>Auth tokens in queryFn, not queryKey</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>enabled: !!session to guard queries</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>QueryCache onError for global 401 handling</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>queryClient.clear() on logout</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>placeholderData: keepPreviousData (v5 import)</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>isPlaceholderData for visual feedback on page change</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>initialPageParam (required in v5)</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>getNextPageParam returning undefined = no more pages</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>IntersectionObserver + sentinel pattern</span></div>
+    </div>
+
+    <h3 class="subhead">Optimistic Updates &amp; Error Boundaries</h3>
+    <div class="checklist">
+      <div class="checklist-item"><span class="tick">✅</span><span>cancelQueries + setQueryData in onMutate</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Snapshot and rollback in onError</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>onSettled (not onSuccess) for invalidation</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>Server Actions as mutationFn</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>revalidatePath + invalidateQueries for dual cache sync</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>error.tsx must be 'use client'</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>throwOnError to push errors to boundaries</span></div>
+      <div class="checklist-item"><span class="tick">✅</span><span>notFound() for 404 vs throw for 500</span></div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────
+       QUIZ
+  ───────────────────────────────────────────── -->
+  <section id="quiz">
+    <div class="section-header">
+      <div class="section-num" style="background:var(--purple); color:#000">?</div>
+      <h2>Phase 4 — Quiz Questions</h2>
+    </div>
+
+    <details>
+      <summary>Q1: Why can't you use a module-level new QueryClient() singleton in providers.tsx?</summary>
+      <div class="quiz-answer">In a Node.js server environment, module-level variables are shared across all requests. A singleton QueryClient means one user's data could be cached and returned to a different user's request — a security bug. Use <code>useRef</code> inside the component for the client singleton, and <code>cache()</code> in <code>getQueryClient.ts</code> for per-request server isolation.</div>
+    </details>
+
+    <details>
+      <summary>Q2: What is isPlaceholderData and when is it true?</summary>
+      <div class="quiz-answer"><code>isPlaceholderData</code> is <code>true</code> when the query is currently showing data from <code>placeholderData</code> (the previous successful result) while the new query (e.g., the next page) is still loading. You use it to show a visual indicator — typically opacity or a loading spinner — that data is being updated without removing the current content from view.</div>
+    </details>
+
+    <details>
+      <summary>Q3: Why should you NOT await a slow prefetch when using Streaming + Suspense?</summary>
+      <div class="quiz-answer">Awaiting a slow query blocks the server from sending any HTML until that query resolves. Without <code>await</code>, Next.js can immediately send the HTML with a Suspense fallback, then stream the data in when it's ready. Users see critical content faster. The key is also setting <code>shouldDehydrateQuery</code> to include <code>'pending'</code> queries so the client knows the fetch is already in flight on the server.</div>
+    </details>
+
+    <details>
+      <summary>Q4: Why should auth tokens never be in the query key?</summary>
+      <div class="quiz-answer">The query key is the cache identifier. If the token is in the key, every time the token refreshes (e.g., access token rotation on a 15-minute schedule), React Query treats it as a completely new query — cache miss, re-fetch, and the old data becomes an orphaned cache entry. Auth credentials belong in the <code>queryFn</code> closure where they're applied at request time but don't affect the cache key.</div>
+    </details>
+
+    <details>
+      <summary>Q5: What does queryClient.clear() do and when should you call it?</summary>
+      <div class="quiz-answer"><code>queryClient.clear()</code> removes all queries and mutations from the cache — a complete wipe. Call it on user logout. Without it, if another user logs in on the same device/browser tab, they might briefly see the previous user's cached data before React Query refetches. This is both a security issue and a correctness issue.</div>
+    </details>
+
+    <details>
+      <summary>Q6: What is the difference between error.tsx using notFound() vs throwing an Error?</summary>
+      <div class="quiz-answer"><code>notFound()</code> from <code>next/navigation</code> signals that a resource doesn't exist — Next.js renders the <code>not-found.tsx</code> page with an HTTP 404 status. Throwing an <code>Error</code> signals a server or fetch failure — Next.js renders the <code>error.tsx</code> boundary. Use <code>notFound()</code> for "this item doesn't exist" and <code>throw</code> for "something went wrong."</div>
+    </details>
+
+    <details>
+      <summary>Q7: What are the three callbacks in the optimistic update pattern and what does each do?</summary>
+      <div class="quiz-answer"><strong>onMutate</strong>: runs before the request. Cancel in-flight refetches (<code>cancelQueries</code>), save a snapshot of current cache data, then update the cache optimistically. Return the snapshot as context.<br/><br/><strong>onError</strong>: runs if the request fails. Receives the context from <code>onMutate</code>. Restore the snapshot using <code>setQueryData</code> to roll back the optimistic update.<br/><br/><strong>onSettled</strong>: runs after success OR error. Call <code>invalidateQueries</code> to sync with the server's actual state. Use <code>onSettled</code> not <code>onSuccess</code> — it runs regardless of outcome.</div>
+    </details>
+
+    <details>
+      <summary>Q8: A Server Component calls prefetchQuery. The Client Component uses useQuery with the same key but shows a loading flash. What's wrong?</summary>
+      <div class="quiz-answer">Most likely the <code>staleTime</code> on the client <code>useQuery</code> is <code>0</code> (the default). Even though data was prefetched and hydrated, <code>staleTime: 0</code> means data is immediately stale, so React Query triggers a background re-fetch on mount — causing <code>isFetching: true</code> and a re-render. Fix: set <code>staleTime</code> on both the server <code>QueryClient</code> (in <code>getQueryClient</code>) and the client <code>useQuery</code> to a value that reflects your data's expected freshness.</div>
+    </details>
+  </section>
+
+  <!-- NEXT TOPIC FOOTER -->
+  <div class="next-topic">
+    <h3>Suggested Next Topic</h3>
+    <p>Phase 5 — Performance Optimization</p>
+    <small>Fine-grained staleTime tuning · select memoization · query key design for cache efficiency · prefetch strategies · scaling in large applications · React DevTools + TanStack DevTools profiling</small>
+  </div>
+
+</main>
+
+<!-- SIDEBAR ACTIVE STATE -->
+<script>
+  const sections = document.querySelectorAll('section[id]')
+  const navLinks = document.querySelectorAll('.sidebar nav a')
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + id)
+        })
+      }
+    })
+  }, { rootMargin: '-20% 0px -70% 0px' })
+
+  sections.forEach(s => observer.observe(s))
+</script>
+</body>
+</html>

@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phase 5 — Performance Optimization | TanStack Query v5</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-sidebar: #0d1117;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-2: #79c0ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --purple: #bc8cff;
+    --orange: #ffa657;
+    --cyan: #39d353;
+    --code-bg: #1f2428;
+    --tag-bg: #1f6feb33;
+    --tag-border: #1f6feb;
+    --warn-bg: #3d2c0033;
+    --warn-border: #d29922;
+    --danger-bg: #3d000033;
+    --danger-border: #f85149;
+    --good-bg: #0c2d0c;
+    --good-border: #3fb950;
+    --sidebar-w: 280px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    display: flex;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-height: 100vh;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0; left: 0;
+    overflow-y: auto;
+    padding: 1.5rem 0 2rem;
+    z-index: 100;
+  }
+
+  #sidebar .logo {
+    padding: 0 1.25rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+  }
+
+  #sidebar .logo h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+  }
+
+  #sidebar .logo h1 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  #sidebar nav a {
+    display: block;
+    padding: 0.45rem 1.25rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  #sidebar nav a:hover,
+  #sidebar nav a.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: #1f6feb11;
+  }
+
+  #sidebar nav .section-label {
+    padding: 1rem 1.25rem 0.3rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #444d56;
+    font-weight: 700;
+  }
+
+  /* ── MAIN ── */
+  #main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 2.5rem 2.5rem 4rem;
+    max-width: 900px;
+  }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .phase-badge {
+    display: inline-block;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    color: var(--accent);
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .page-header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .page-header p {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+  }
+
+  /* ── SECTION ── */
+  section {
+    margin-bottom: 5rem;
+    scroll-margin-top: 1.5rem;
+  }
+
+  section > h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  section > h2 .mod-num {
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    color: var(--accent);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent-2);
+    margin: 1.75rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  h3::before {
+    content: '▸';
+    color: var(--accent);
+    font-size: 0.85em;
+  }
+
+  p { margin-bottom: 0.85rem; color: var(--text); }
+
+  /* ── CODE ── */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    margin: 0.85rem 0;
+    position: relative;
+  }
+
+  pre.ascii {
+    background: #0d1117;
+    border-color: #21262d;
+    color: #8b949e;
+    font-size: 0.8rem;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85em;
+  }
+
+  /* Syntax highlight colors */
+  .kw  { color: #ff7b72; }   /* keywords */
+  .fn  { color: #d2a8ff; }   /* function names */
+  .str { color: #a5d6ff; }   /* strings */
+  .num { color: #f2cc60; }   /* numbers */
+  .cm  { color: #8b949e; font-style: italic; } /* comments */
+  .ty  { color: #79c0ff; }   /* types */
+  .op  { color: #ff7b72; }   /* operators */
+  .prop{ color: #e3b341; }   /* object properties */
+  .imp { color: #ffa657; }   /* imports */
+  .tag { color: #7ee787; }   /* JSX tags */
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 0.85rem 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+  }
+
+  th {
+    background: #1c2128;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-align: left;
+    padding: 0.6rem 1rem;
+    border-bottom: 2px solid var(--border);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  td {
+    padding: 0.55rem 1rem;
+    border-bottom: 1px solid #21262d;
+    vertical-align: top;
+  }
+
+  tr:hover td { background: #1c2128; }
+
+  td code {
+    background: #1f2428;
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    font-size: 0.82em;
+  }
+
+  /* ── CARDS & CALLOUTS ── */
+  .definition-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin: 0.85rem 0;
+  }
+
+  .definition-block .label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout {
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin: 0.85rem 0;
+    border: 1px solid;
+  }
+
+  .callout.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+  }
+
+  .callout.danger {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+  }
+
+  .callout.good {
+    background: var(--good-bg);
+    border-color: var(--good-border);
+  }
+
+  .callout.info {
+    background: #0c1d2e;
+    border-color: var(--accent);
+  }
+
+  .callout .callout-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .callout.warn .callout-label { color: var(--yellow); }
+  .callout.danger .callout-label { color: var(--red); }
+  .callout.good .callout-label { color: var(--green); }
+  .callout.info .callout-label { color: var(--accent); }
+
+  /* ── TWO COLUMNS ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 0.85rem 0;
+  }
+
+  @media (max-width: 720px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  .col-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+  }
+
+  .col-card h4 {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.6rem;
+  }
+
+  .col-card.use h4 { color: var(--green); }
+  .col-card.avoid h4 { color: var(--red); }
+
+  .col-card ul {
+    list-style: none;
+    font-size: 0.87rem;
+    color: var(--text-muted);
+  }
+
+  .col-card ul li { padding: 0.2rem 0; }
+  .col-card.use ul li::before { content: '✓ '; color: var(--green); }
+  .col-card.avoid ul li::before { content: '✗ '; color: var(--red); }
+
+  /* ── LISTS ── */
+  ul.checklist, ul.bp-list, ul.usecase-list {
+    list-style: none;
+    margin: 0.75rem 0;
+  }
+
+  ul.checklist li {
+    padding: 0.3rem 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  ul.checklist li::before { content: '□ '; color: var(--accent); }
+  ul.checklist li.done::before { content: '✓ '; color: var(--green); }
+
+  ul.bp-list li {
+    padding: 0.3rem 0 0.3rem 1.5rem;
+    font-size: 0.9rem;
+    color: var(--text);
+    position: relative;
+  }
+
+  ul.bp-list li::before {
+    content: '→';
+    color: var(--accent);
+    position: absolute;
+    left: 0;
+  }
+
+  ul.usecase-list li {
+    padding: 0.25rem 0 0.25rem 1.5rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    position: relative;
+  }
+
+  ul.usecase-list li::before {
+    content: '◆';
+    color: var(--purple);
+    position: absolute;
+    left: 0;
+    font-size: 0.6em;
+    top: 0.45rem;
+  }
+
+  /* ── CHALLENGE BLOCK ── */
+  .challenge {
+    background: #0c1d2e;
+    border: 1px solid #1f6feb;
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin: 0.85rem 0;
+  }
+
+  .challenge .challenge-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── TAKEAWAYS ── */
+  .takeaways {
+    background: var(--bg-card);
+    border: 1px solid var(--green);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin: 0.85rem 0;
+  }
+
+  .takeaways .tk-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--green);
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+  }
+
+  .takeaways ul {
+    list-style: none;
+  }
+
+  .takeaways ul li {
+    padding: 0.3rem 0 0.3rem 1.5rem;
+    font-size: 0.9rem;
+    color: var(--text);
+    position: relative;
+  }
+
+  .takeaways ul li::before {
+    content: '●';
+    color: var(--green);
+    position: absolute;
+    left: 0;
+    font-size: 0.65em;
+    top: 0.5rem;
+  }
+
+  /* ── QUIZ ── */
+  details {
+    margin: 0.6rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  details summary {
+    padding: 0.85rem 1.25rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--accent-2);
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    user-select: none;
+  }
+
+  details summary::before {
+    content: '▶';
+    font-size: 0.65em;
+    color: var(--accent);
+    transition: transform 0.15s;
+  }
+
+  details[open] summary::before { transform: rotate(90deg); }
+
+  details .answer {
+    padding: 0 1.25rem 1rem;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 0.85rem;
+    line-height: 1.6;
+  }
+
+  details .answer code {
+    background: #1f2428;
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+  }
+
+  /* ── FOOTER BANNER ── */
+  .next-topic {
+    background: linear-gradient(135deg, #0d2a4a 0%, #1a1035 100%);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.75rem 2rem;
+    margin-top: 4rem;
+    text-align: center;
+  }
+
+  .next-topic .nt-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .next-topic h3 {
+    font-size: 1.3rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .next-topic h3::before { display: none; }
+
+  .next-topic p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* ── FULL CHECKLIST ── */
+  .full-checklist {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .full-checklist h3 {
+    color: var(--accent);
+    margin-top: 0;
+  }
+
+  .full-checklist h3::before { display: none; }
+
+  .cl-group { margin: 1rem 0; }
+
+  .cl-group h4 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+  }
+
+  .cl-group label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    font-size: 0.87rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .cl-group input[type="checkbox"] { margin-top: 0.25rem; accent-color: var(--accent); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    #sidebar { display: none; }
+    #main { margin-left: 0; max-width: 100%; padding: 1.5rem; }
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
+<nav id="sidebar">
+  <div class="logo">
+    <h2>TanStack Query v5</h2>
+    <h1>Phase 5 — Performance</h1>
+  </div>
+  <nav>
+    <div class="section-label">Modules</div>
+    <a href="#m1">1. Preventing Unnecessary Requests</a>
+    <a href="#m2">2. Query Key Design</a>
+    <a href="#m3">3. select Optimization</a>
+    <a href="#m4">4. placeholderData & initialData</a>
+    <a href="#m5">5. Prefetching Strategies</a>
+    <a href="#m6">6. Pagination Optimization</a>
+    <a href="#m7">7. Optimistic Updates Performance</a>
+    <a href="#m8">8. Scaling Large Applications</a>
+    <a href="#m9">9. Performance Debugging</a>
+    <div class="section-label">Reference</div>
+    <a href="#quiz">Quiz Questions</a>
+    <a href="#checklist">Full Checklist</a>
+    <a href="#next">Next Topic</a>
+  </nav>
+</nav>
+
+<!-- ═══════════════════════════════ MAIN ═══════════════════════════════════ -->
+<main id="main">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="phase-badge">Phase 5 of 7</div>
+    <h1>Performance Optimization</h1>
+    <p>From "it works" to "it's fast" — tuning TanStack Query v5 for production.</p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 1 — Preventing Unnecessary Requests
+       ══════════════════════════════════════════════ -->
+  <section id="m1">
+    <h2><span class="mod-num">01</span> Preventing Unnecessary Requests</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Stop React Query from making network calls you don't need.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>React Query fires requests based on staleness state, mount events, window focus, and network reconnect. Each trigger is individually configurable. Understanding which triggers fire when lets you surgically disable or tune them.</p>
+    </div>
+
+    <h3>Why It Exists / What Problem It Solves</h3>
+    <p>With <code>staleTime: 0</code> (default), every piece of data is stale the instant it's fetched:</p>
+    <ul class="usecase-list">
+      <li>Switch browser tabs → come back → <strong>refetch fires</strong></li>
+      <li>Component mounts on a new route → <strong>refetch fires even if data is 5 seconds old</strong></li>
+      <li>A dashboard with 10 queries: switching tabs blasts 10 API calls</li>
+    </ul>
+
+    <h3>When to Use / When NOT to Use</h3>
+    <div class="two-col">
+      <div class="col-card use">
+        <h4>Use request prevention for</h4>
+        <ul>
+          <li>User profile / session data</li>
+          <li>App config / feature flags</li>
+          <li>Reference lists (countries, currencies)</li>
+          <li>Any data only you can change (via mutation)</li>
+        </ul>
+      </div>
+      <div class="col-card avoid">
+        <h4>Do NOT suppress for</h4>
+        <ul>
+          <li>Real-time prices or metrics</li>
+          <li>Data modified by other users</li>
+          <li>Shopping carts / inventory</li>
+          <li>Anything session-critical</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+<pre class="ascii">
+staleTime = 0 (default)
+────────────────────────────────────────────────────────
+Request completes → data stored in cache
+                  → isStale flag set to TRUE immediately
+
+On window focus  → React Query checks: isStale?
+                 → YES → fires background refetch
+                 → isFetching: true, old data still shown
+                 → New data arrives → structural sharing
+                 → If different → subscribers notified → re-render
+
+staleTime = 60_000 (1 minute)
+────────────────────────────────────────────────────────
+Request completes → data stored in cache
+                  → isStale: false for 60 seconds
+
+On window focus  → React Query checks: isStale?
+                 → NO → skip refetch completely
+
+Deduplication (separate mechanism)
+────────────────────────────────────────────────────────
+Component A mounts → fires fetch for ['todos']
+Component B mounts → also wants ['todos']
+                   → React Query: in-flight request detected
+                   → subscribes B to SAME promise
+                   → ONE network request, both components updated
+</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect when overridden</th></tr>
+        <tr><td><code>staleTime</code></td><td><code>number | Infinity</code></td><td><code>0</code></td><td>Data stays fresh for N ms; no refetch triggers fire while fresh</td></tr>
+        <tr><td><code>gcTime</code></td><td><code>number | Infinity</code></td><td><code>300_000</code></td><td>How long inactive cache entry survives before GC</td></tr>
+        <tr><td><code>refetchOnWindowFocus</code></td><td><code>boolean | 'always'</code></td><td><code>true</code></td><td><code>false</code> disables tab-switch refetch; <code>'always'</code> refetches even when not stale</td></tr>
+        <tr><td><code>refetchOnReconnect</code></td><td><code>boolean | 'always'</code></td><td><code>true</code></td><td>Controls refetch when network reconnects</td></tr>
+        <tr><td><code>refetchOnMount</code></td><td><code>boolean | 'always'</code></td><td><code>true</code></td><td><code>false</code> = use cache as-is; <code>'always'</code> = always refetch</td></tr>
+        <tr><td><code>enabled</code></td><td><code>boolean | () =&gt; boolean</code></td><td><code>true</code></td><td><code>false</code> = query is dormant, zero network activity</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+<pre><code><span class="cm">// BAD — default staleTime causes refetches on every tab switch</span>
+<span class="kw">function</span> <span class="fn">UserProfile</span>({ userId }: { userId: <span class="ty">string</span> }) {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'user'</span>, userId],
+    queryFn: () =&gt; <span class="fn">fetchUser</span>(userId),
+    <span class="cm">// staleTime: 0 (default) — data is stale instantly</span>
+    <span class="cm">// refetchOnWindowFocus: true (default) — fires on every tab switch</span>
+  })
+  <span class="kw">return</span> <span class="tag">&lt;div&gt;</span>{data?.name}<span class="tag">&lt;/div&gt;</span>
+}
+
+<span class="cm">// GOOD — tuned for a user profile that rarely changes</span>
+<span class="kw">function</span> <span class="fn">UserProfile</span>({ userId }: { userId: <span class="ty">string</span> }) {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'user'</span>, userId],
+    queryFn: () =&gt; <span class="fn">fetchUser</span>(userId),
+    staleTime: <span class="num">5 * 60 * 1000</span>,       <span class="cm">// stays fresh 5 minutes</span>
+    refetchOnWindowFocus: <span class="kw">false</span>,    <span class="cm">// don't refetch on alt-tab</span>
+    refetchOnReconnect: <span class="kw">true</span>,        <span class="cm">// do refetch on network restore</span>
+  })
+  <span class="kw">return</span> <span class="tag">&lt;div&gt;</span>{data?.name}<span class="tag">&lt;/div&gt;</span>
+}</code></pre>
+
+    <h3>Real-World Example</h3>
+    <p><strong>SaaS Dashboard Sidebar</strong> showing org name, plan tier, avatar — changes maybe once a month.</p>
+    <ul class="usecase-list">
+      <li>With <code>staleTime: 0</code>: navigate between 10 pages → 10 calls to <code>/api/me</code></li>
+      <li>With <code>staleTime: Infinity</code> + manual invalidation on settings save → zero background refetches</li>
+    </ul>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td><code>staleTime: 0</code> on everything</td><td>Every focus/mount triggers a fetch</td><td>Tune per domain</td></tr>
+          <tr><td><code>refetchOnWindowFocus: false</code> globally</td><td>Real-time data goes stale silently</td><td>Only disable on specific queries</td></tr>
+          <tr><td><code>staleTime: Infinity</code> without invalidation</td><td>Data is never refreshed</td><td>Pair with explicit mutation invalidation</td></tr>
+          <tr><td><code>enabled: false</code> indefinitely</td><td>Query never fires</td><td>Use <code>enabled: !!userId</code> conditional</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>Best Practices</h3>
+    <ul class="bp-list">
+      <li>Set <code>staleTime</code> per query domain, not globally</li>
+      <li>Use <code>refetchOnWindowFocus: false</code> surgically, not as a global override</li>
+      <li>Always pair <code>staleTime: Infinity</code> with a mutation that calls <code>invalidateQueries</code></li>
+      <li>Use <code>enabled: !!id</code> to prevent requests before dependencies are ready</li>
+    </ul>
+
+    <h3>Practice Challenge</h3>
+    <div class="challenge">
+      <div class="challenge-label">⚡ Challenge</div>
+      <p>Configure a query for notification preferences that:</p>
+      <ol style="margin-left:1.5rem;margin-top:0.5rem;font-size:0.9rem;color:var(--text-muted)">
+        <li>Fetches once on mount</li>
+        <li>Doesn't refetch on window focus or reconnect</li>
+        <li>Stays fresh for 10 minutes</li>
+        <li>Is disabled until <code>userId</code> is defined</li>
+      </ol>
+<pre><code><span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+  queryKey: [<span class="str">'notifications'</span>, <span class="str">'preferences'</span>, userId],
+  queryFn: () =&gt; <span class="fn">fetchNotificationPrefs</span>(userId!),
+  <span class="cm">// ... your options here</span>
+})</code></pre>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li><code>staleTime: 0</code> marks data stale immediately — every trigger fires a refetch</li>
+        <li>Tune <code>staleTime</code> per data domain, not globally</li>
+        <li><code>refetchOnWindowFocus</code> is the most common surprise source of double requests</li>
+        <li><code>enabled: !!dep</code> is idiomatic guard for dependent/conditional queries</li>
+        <li>Deduplication handles simultaneous mounts; it does NOT prevent sequential ones</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 2 — Query Key Design
+       ══════════════════════════════════════════════ -->
+  <section id="m2">
+    <h2><span class="mod-num">02</span> Query Key Design for Cache Efficiency</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Your query key is your cache address. Design it like a URL — specific enough to be unique, coarse enough to invalidate in groups.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>Query keys determine what data is cached where, which observers are notified on updates, and how <code>invalidateQueries</code> matches entries. Getting key granularity wrong causes either over-fetching (too fine) or stale cache hits (too coarse).</p>
+    </div>
+
+    <h3>Why It Exists</h3>
+<pre class="ascii">
+BAD — too coarse
+['todos'] → one entry for ALL todos regardless of filter
+            → two components with different filters see wrong data
+
+BAD — too fine
+['todos', { status:'done', page:2, sort:'date', user:'alice' }]
+   → invalidating Alice's todos requires knowing every exact combination
+
+GOOD — hierarchical
+['todos']                          → root — invalidates everything
+['todos', 'list', { status }]      → filtered lists
+['todos', 'detail', id]            → individual item
+</pre>
+
+    <h3>Serialization Rules</h3>
+    <div class="callout info">
+      <div class="callout-label">ℹ Key Rules</div>
+      <ul class="bp-list">
+        <li>Array element ORDER matters: <code>['todos', 'list']</code> ≠ <code>['list', 'todos']</code></li>
+        <li>Object key order does NOT matter: <code>{ a:1, b:2 }</code> === <code>{ b:2, a:1 }</code></li>
+        <li><code>undefined</code> changes equality: <code>['todos', undefined]</code> ≠ <code>['todos']</code></li>
+        <li>Partial match in <code>invalidateQueries</code>: <code>['todos']</code> busts ALL keys starting with <code>'todos'</code></li>
+      </ul>
+    </div>
+
+    <h3>Query Key Factory Pattern</h3>
+<pre><code><span class="cm">// queryKeys.ts — centralized key factory</span>
+<span class="kw">export const</span> todoKeys = {
+  all: [<span class="str">'todos'</span>] <span class="kw">as const</span>,
+  lists: () =&gt; [...todoKeys.all, <span class="str">'list'</span>] <span class="kw">as const</span>,
+  list: (filters: <span class="ty">TodoFilters</span>) =&gt; [...todoKeys.lists(), filters] <span class="kw">as const</span>,
+  details: () =&gt; [...todoKeys.all, <span class="str">'detail'</span>] <span class="kw">as const</span>,
+  detail: (id: <span class="ty">number</span>) =&gt; [...todoKeys.details(), id] <span class="kw">as const</span>,
+}
+
+<span class="cm">// Usage in a query hook</span>
+<span class="fn">useQuery</span>({
+  queryKey: todoKeys.<span class="fn">list</span>({ status: <span class="str">'done'</span> }),
+  queryFn: () =&gt; <span class="fn">fetchTodos</span>({ status: <span class="str">'done'</span> }),
+})
+
+<span class="cm">// Bust ALL todo lists from a mutation</span>
+queryClient.<span class="fn">invalidateQueries</span>({ queryKey: todoKeys.<span class="fn">lists</span>() })
+
+<span class="cm">// Bust only one detail</span>
+queryClient.<span class="fn">invalidateQueries</span>({ queryKey: todoKeys.<span class="fn">detail</span>(<span class="num">42</span>) })</code></pre>
+
+    <h3>Good vs Bad Example</h3>
+    <div class="two-col">
+      <div class="col-card avoid">
+        <h4>❌ Magic strings everywhere</h4>
+<pre style="margin:0.5rem 0;font-size:0.78rem"><code>// Easy to typo:
+invalidateQueries({
+  queryKey: ['todo']  // missing 's'!
+})</code></pre>
+      </div>
+      <div class="col-card use">
+        <h4>✓ Key factory</h4>
+<pre style="margin:0.5rem 0;font-size:0.78rem"><code>// TypeScript enforced:
+invalidateQueries({
+  queryKey: todoKeys.lists()
+})</code></pre>
+      </div>
+    </div>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td>Object literal in queryKey inside JSX</td><td>New reference every render → cache miss</td><td>Hoist outside component or use key factory</td></tr>
+          <tr><td><code>['todos']</code> for all variants</td><td>Different filter components share one cache entry</td><td>Add filter params to key</td></tr>
+          <tr><td>Typo in invalidation key</td><td>Mutation doesn't bust cache</td><td>Key factory eliminates magic strings</td></tr>
+          <tr><td><code>undefined</code> in key accidentally</td><td>Never matches existing entry</td><td>Check all deps before including them</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>Practice Challenge</h3>
+    <div class="challenge">
+      <div class="challenge-label">⚡ Challenge</div>
+      <p>Design a key factory for a <code>comments</code> resource supporting:</p>
+      <ul style="margin-left:1.5rem;margin-top:0.5rem;font-size:0.9rem;color:var(--text-muted)">
+        <li>All comments for a post: <code>commentsKeys.list(postId)</code></li>
+        <li>A single comment: <code>commentsKeys.detail(commentId)</code></li>
+        <li>Invalidating all comments for a post from a "delete" mutation</li>
+      </ul>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li>Key hierarchy: <code>all → lists → list(filters) → details → detail(id)</code></li>
+        <li>Partial matching in <code>invalidateQueries</code> is powerful — design keys to exploit it</li>
+        <li>Object key order doesn't matter; array element order does</li>
+        <li>Key factories are the community standard — one file per feature in large apps</li>
+        <li>Unstable object literals as keys = cache miss on every render</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 3 — select Optimization
+       ══════════════════════════════════════════════ -->
+  <section id="m3">
+    <h2><span class="mod-num">03</span> <code>select</code> for Render Optimization</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p><code>select</code> transforms query data before it reaches your component — so only the slice you care about triggers re-renders.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>A subscriber-level transform applied after every cache update. React Query compares the <code>select</code> output using <code>Object.is</code>. If output is the same reference as before, the subscribing component does <strong>not</strong> re-render.</p>
+    </div>
+
+    <h3>How It Works Internally</h3>
+<pre class="ascii">
+Cache update arrives
+        │
+        ▼
+React Query runs select(newData) for each subscriber
+        │
+        ▼
+Compares result to previous selected value
+using Object.is by default
+        │
+   Same? ──────→ Skip notify → Component does NOT re-render
+   Different? ──→ Notify     → Component re-renders with new selected value
+
+Without select:
+Any single todo changes → ALL subscribers see "data changed" → ALL re-render
+even if their derived value hasn't changed
+
+With select:
+Subscriber A: select = (data) => data.filter(t => t.done).length
+  Old: 3, New: 3 → Object.is(3,3) === true → NO re-render
+
+Subscriber B: select = (data) => data.map(t => t.title)
+  Old: ['Buy milk'], New: ['Buy milk', 'Write tests'] → re-renders
+</pre>
+
+    <h3>Syntax</h3>
+<pre><code><span class="fn">useQuery</span>&lt;<span class="ty">Todo[]</span>, <span class="ty">Error</span>, <span class="ty">number</span>&gt;({
+  queryKey: todoKeys.<span class="fn">lists</span>(),
+  queryFn: <span class="fn">fetchTodos</span>,
+  select: (data) =&gt; data.<span class="fn">filter</span>(t =&gt; !t.done).<span class="prop">length</span>,
+  <span class="cm">// Returns a number → Object.is(3, 3) works fine</span>
+  <span class="cm">// TData = Todo[], TError = Error, TSelected = number</span>
+})</code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>select</code></td><td><code>(data: TData) =&gt; TSelected</code></td><td><code>undefined</code></td><td>Transform applied before re-render check; uses <code>Object.is</code> on output</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+<pre><code><span class="cm">// ❌ BAD — new array reference on every cache update</span>
+<span class="kw">function</span> <span class="fn">ActiveTodos</span>() {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: todoKeys.<span class="fn">lists</span>(),
+    queryFn: <span class="fn">fetchTodos</span>,
+    select: (data) =&gt; data.<span class="fn">filter</span>(t =&gt; !t.done),
+    <span class="cm">// filter() returns NEW array every call</span>
+    <span class="cm">// Object.is([], []) === false → ALWAYS re-renders</span>
+  })
+}
+
+<span class="cm">// ✓ GOOD — module-level selector (stable reference)</span>
+<span class="kw">const</span> <span class="fn">selectActiveTodos</span> = (data: <span class="ty">Todo[]</span>) =&gt; data.<span class="fn">filter</span>(t =&gt; !t.done)
+
+<span class="kw">function</span> <span class="fn">ActiveTodos</span>() {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: todoKeys.<span class="fn">lists</span>(),
+    queryFn: <span class="fn">fetchTodos</span>,
+    select: <span class="fn">selectActiveTodos</span>,
+    <span class="cm">// Same function reference → React Query caches the result</span>
+    <span class="cm">// Only re-renders when filtered result actually changes</span>
+  })
+}
+
+<span class="cm">// ✓ GOOD — useCallback when selector depends on props</span>
+<span class="kw">function</span> <span class="fn">TodosByStatus</span>({ status }: { status: <span class="ty">string</span> }) {
+  <span class="kw">const</span> <span class="fn">selectByStatus</span> = <span class="fn">useCallback</span>(
+    (data: <span class="ty">Todo[]</span>) =&gt; data.<span class="fn">filter</span>(t =&gt; t.status === status),
+    [status]  <span class="cm">// re-creates only when status changes</span>
+  )
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: todoKeys.<span class="fn">lists</span>(),
+    queryFn: <span class="fn">fetchTodos</span>,
+    select: <span class="fn">selectByStatus</span>,
+  })
+}</code></pre>
+
+    <h3>Real-World Example: Notification Bell + Drawer</h3>
+<pre><code><span class="cm">// Bell — only cares about unread count</span>
+<span class="kw">const</span> <span class="fn">selectUnreadCount</span> = (data: <span class="ty">Notification[]</span>) =&gt;
+  data.<span class="fn">filter</span>(n =&gt; !n.read).<span class="prop">length</span>  <span class="cm">// returns number — stable comparison</span>
+
+<span class="kw">function</span> <span class="fn">NotificationBell</span>() {
+  <span class="kw">const</span> { data: count } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'notifications'</span>],
+    queryFn: <span class="fn">fetchNotifications</span>,
+    select: <span class="fn">selectUnreadCount</span>,
+  })
+  <span class="kw">return</span> <span class="tag">&lt;span&gt;</span>{count}<span class="tag">&lt;/span&gt;</span>
+}
+
+<span class="cm">// Drawer — needs full list (no select)</span>
+<span class="kw">function</span> <span class="fn">NotificationDrawer</span>() {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'notifications'</span>],
+    queryFn: <span class="fn">fetchNotifications</span>,
+    <span class="cm">// no select — gets full dataset</span>
+  })
+  <span class="kw">return</span> <span class="tag">&lt;ul&gt;</span>{data?.<span class="fn">map</span>(n =&gt; <span class="tag">&lt;li key</span>={n.id}<span class="tag">&gt;</span>{n.message}<span class="tag">&lt;/li&gt;</span>)}<span class="tag">&lt;/ul&gt;</span>
+}
+<span class="cm">// New notification arrives, all are already read → Bell: count stays 0 → NO re-render</span></code></pre>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td>Inline <code>select: (data) =&gt; data.filter(...)</code></td><td>New reference every render — no optimization</td><td>Module-level function or <code>useCallback</code></td></tr>
+          <tr><td>Side effects inside <code>select</code></td><td>Runs multiple times, not a lifecycle hook</td><td>Use <code>useEffect</code> watching <code>data</code></td></tr>
+          <tr><td>Forgetting TypeScript generics</td><td><code>data</code> may be inferred as <code>unknown</code></td><td><code>useQuery&lt;TData, TError, TSelected&gt;</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>Practice Challenge</h3>
+    <div class="challenge">
+      <div class="challenge-label">⚡ Challenge</div>
+      <p>A query fetches <code>&#123; users: User[], total: number, page: number &#125;</code>. Write:</p>
+      <ol style="margin-left:1.5rem;margin-top:0.5rem;font-size:0.9rem;color:var(--text-muted)">
+        <li><code>UserCount</code> — shows only <code>total</code>, no re-render unless total changes</li>
+        <li><code>UserList</code> — shows user names, re-renders only when names change</li>
+      </ol>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem">Define both selectors at module level.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li><code>select</code> transforms data at subscriber level, before the re-render decision</li>
+        <li>React Query uses <code>Object.is</code> — unstable references defeat the optimization</li>
+        <li>Module-level selectors are the cleanest approach (zero cost, always stable)</li>
+        <li><code>select</code> does not prevent the cache from updating — only subscriber re-renders</li>
+        <li>Prefer <code>select</code> over component-level <code>useMemo</code> for derived query values</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 4 — placeholderData & initialData
+       ══════════════════════════════════════════════ -->
+  <section id="m4">
+    <h2><span class="mod-num">04</span> <code>placeholderData</code> &amp; <code>initialData</code></h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Both let you show something before real data arrives — but they work completely differently.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p><code>initialData</code> seeds the cache as if a real fetch completed — it's treated as real, potentially stale data. <code>placeholderData</code> is never written to the cache — it's a UI-only stand-in that disappears when real data arrives.</p>
+    </div>
+
+    <h3>Internal Mechanics</h3>
+<pre class="ascii">
+initialData flow:
+─────────────────────────────────────────────────
+mount → cache seeded (data: initialData)
+      → staleTime check vs initialDataUpdatedAt
+      → if stale → background refetch fires
+      → data visible instantly, no spinner
+      → isPlaceholderData: false ALWAYS
+
+placeholderData flow:
+─────────────────────────────────────────────────
+mount → cache NOT modified
+      → query fires (isPending: true internally)
+      → component receives data: placeholderData
+      → isPlaceholderData: true
+      → status: 'success' (deliberate!)
+
+      real data arrives
+      → cache written
+      → data: real data
+      → isPlaceholderData: false
+      → component updates
+</pre>
+
+    <h3>When to Use Each</h3>
+    <div class="two-col">
+      <div class="col-card use">
+        <h4>Use initialData when</h4>
+        <ul>
+          <li>Data already in another query's cache</li>
+          <li>Seeding from server-rendered HTML</li>
+          <li>localStorage-persisted data as start</li>
+          <li>You want to populate the cache</li>
+        </ul>
+      </div>
+      <div class="col-card use">
+        <h4>Use placeholderData when</h4>
+        <ul>
+          <li>Smooth pagination transitions</li>
+          <li>Skeleton content shaped like real data</li>
+          <li>You do NOT want to affect the cache</li>
+          <li>Previous page visible during next-page load</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Syntax Explanation</h3>
+<pre><code><span class="cm">// placeholderData — v5 API (v4 used keepPreviousData: true boolean)</span>
+<span class="kw">import</span> { <span class="imp">useQuery</span>, <span class="imp">keepPreviousData</span> } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="fn">useQuery</span>({
+  queryKey: todoKeys.<span class="fn">list</span>({ page }),
+  queryFn: () =&gt; <span class="fn">fetchTodos</span>({ page }),
+  placeholderData: <span class="fn">keepPreviousData</span>,
+  <span class="cm">// While page 2 loads, page 1 data is shown as placeholder</span>
+  <span class="cm">// isPlaceholderData: true during transition</span>
+})
+
+<span class="cm">// initialData — seeded from parent list query</span>
+<span class="kw">function</span> <span class="fn">TodoDetail</span>({ id }: { id: <span class="ty">number</span> }) {
+  <span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: todoKeys.<span class="fn">detail</span>(id),
+    queryFn: () =&gt; <span class="fn">fetchTodo</span>(id),
+    initialData: () =&gt;
+      queryClient
+        .<span class="fn">getQueryData</span>&lt;<span class="ty">Todo[]</span>&gt;(todoKeys.<span class="fn">lists</span>())
+        ?.<span class="fn">find</span>(t =&gt; t.id === id),
+    initialDataUpdatedAt: () =&gt;
+      queryClient.<span class="fn">getQueryState</span>(todoKeys.<span class="fn">lists</span>())?.<span class="prop">dataUpdatedAt</span>,
+    <span class="cm">// React Query uses this timestamp to decide if a background refetch is needed</span>
+  })
+}</code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>placeholderData</code></td><td><code>TData | ((prev, prevQuery) =&gt; TData | undefined)</code></td><td><code>undefined</code></td><td>UI-only stand-in; never written to cache; sets <code>isPlaceholderData: true</code></td></tr>
+        <tr><td><code>initialData</code></td><td><code>TData | () =&gt; TData | undefined</code></td><td><code>undefined</code></td><td>Seeds cache as real fetch result; staleTime applies</td></tr>
+        <tr><td><code>initialDataUpdatedAt</code></td><td><code>number | () =&gt; number</code></td><td><code>0</code></td><td>When initialData was fetched; used for staleness check</td></tr>
+      </table>
+    </div>
+
+    <div class="callout danger">
+      <div class="callout-label">🚨 v4 → v5 Migration Trap</div>
+      <p>In v4: <code>keepPreviousData: true</code> was a standalone boolean option.</p>
+      <p>In v5: <code>import { keepPreviousData } from '@tanstack/react-query'</code> then use <code>placeholderData: keepPreviousData</code></p>
+    </div>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td><code>keepPreviousData: true</code> (v4 API)</td><td>TypeError in v5</td><td><code>placeholderData: keepPreviousData</code></td></tr>
+          <tr><td><code>initialData</code> without <code>initialDataUpdatedAt</code></td><td>Treated as fetched at t=0, always refetches</td><td>Provide from parent query's state</td></tr>
+          <tr><td>Using <code>placeholderData</code> to prevent refetches</td><td>Placeholder disappears after first fetch</td><td>Use <code>initialData</code> or increase <code>staleTime</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>Practice Challenge</h3>
+    <div class="challenge">
+      <div class="challenge-label">⚡ Challenge</div>
+      <p>Build a paginated list that:</p>
+      <ol style="margin-left:1.5rem;margin-top:0.5rem;font-size:0.9rem;color:var(--text-muted)">
+        <li>Uses <code>keepPreviousData</code> to avoid empty-state flashes</li>
+        <li>Dims the list (opacity: 0.6) while placeholder is shown</li>
+        <li>Disables the "Next" button while placeholder is active</li>
+      </ol>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li><code>placeholderData</code> is a UI mask — never touches the cache; <code>isPlaceholderData: true</code> while active</li>
+        <li><code>initialData</code> seeds the cache — treated as a real fetch; <code>staleTime</code> applies</li>
+        <li><code>keepPreviousData</code> is a v5 import, not a boolean option anymore</li>
+        <li>Always pair <code>initialData</code> with <code>initialDataUpdatedAt</code></li>
+        <li><code>isPlaceholderData: true</code> → show subtle loading, not a full spinner</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 5 — Prefetching Strategies
+       ══════════════════════════════════════════════ -->
+  <section id="m5">
+    <h2><span class="mod-num">05</span> Prefetching Strategies</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Load data before the user needs it — so when they navigate or click, data is already there.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>Prefetching populates the React Query cache ahead of time. When the component mounts and calls <code>useQuery</code>, it finds a warm cache and renders immediately with no loading state.</p>
+    </div>
+
+    <h3>How It Works Internally</h3>
+<pre class="ascii">
+Without prefetch (serial):
+Route change → component mounts → useQuery fires → network → data → render
+              ◄──────── dead time ────────────────────────────────────────►
+
+With prefetch (parallelized):
+Mouse hovers link → prefetchQuery fires (background)
+                  → network request starts
+User clicks       → component mounts → cache hit → instant render
+                  ◄── no waiting ──►
+
+prefetchQuery vs fetchQuery:
+────────────────────────────────────────────────
+prefetchQuery → returns Promise&lt;void&gt;, silently discards errors
+fetchQuery    → returns Promise&lt;TData&gt;, throws on error
+Both store result in cache. Use prefetchQuery for fire-and-forget warming.
+</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>queryKey</code></td><td><code>QueryKey</code></td><td>required</td><td>Cache address to pre-warm</td></tr>
+        <tr><td><code>queryFn</code></td><td><code>() =&gt; Promise&lt;TData&gt;</code></td><td>required</td><td>Data fetcher</td></tr>
+        <tr><td><code>staleTime</code></td><td><code>number</code></td><td><code>0</code></td><td>Skip prefetch if cache is already fresh within this window</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+<pre><code><span class="cm">// Hover prefetch on a navigation link</span>
+<span class="kw">function</span> <span class="fn">TodoLink</span>({ id, title }: { id: <span class="ty">number</span>; title: <span class="ty">string</span> }) {
+  <span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+  <span class="kw">const</span> <span class="fn">prefetchTodo</span> = <span class="fn">useCallback</span>(() =&gt; {
+    queryClient.<span class="fn">prefetchQuery</span>({
+      queryKey: todoKeys.<span class="fn">detail</span>(id),
+      queryFn: () =&gt; <span class="fn">fetchTodo</span>(id),
+      staleTime: <span class="num">10_000</span>,  <span class="cm">// skip if already warm within 10s</span>
+    })
+  }, [id, queryClient])
+
+  <span class="kw">return</span> (
+    <span class="tag">&lt;Link</span>
+      href={`/todos/${id}`}
+      onMouseEnter={<span class="fn">prefetchTodo</span>}  <span class="cm">// fires on hover before click</span>
+      onFocus={<span class="fn">prefetchTodo</span>}        <span class="cm">// accessibility: keyboard focus</span>
+    <span class="tag">&gt;</span>
+      {title}
+    <span class="tag">&lt;/Link&gt;</span>
+  )
+}
+
+<span class="cm">// Next.js Server Component — parallel prefetch</span>
+<span class="kw">export default async function</span> <span class="fn">TodosPage</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">getQueryClient</span>()
+
+  <span class="kw">await</span> <span class="ty">Promise</span>.<span class="fn">all</span>([
+    queryClient.<span class="fn">prefetchQuery</span>({
+      queryKey: todoKeys.<span class="fn">lists</span>(),
+      queryFn: <span class="fn">fetchTodos</span>,
+    }),
+    queryClient.<span class="fn">prefetchQuery</span>({
+      queryKey: userKeys.<span class="fn">me</span>(),
+      queryFn: <span class="fn">fetchCurrentUser</span>,
+    }),
+  ])  <span class="cm">// Parallel! No waterfall.</span>
+
+  <span class="kw">return</span> (
+    <span class="tag">&lt;HydrationBoundary</span> state={<span class="fn">dehydrate</span>(queryClient)}<span class="tag">&gt;</span>
+      <span class="tag">&lt;TodoList /&gt;</span>
+    <span class="tag">&lt;/HydrationBoundary&gt;</span>
+  )
+}</code></pre>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td><code>fetchQuery</code> in hover handler</td><td>Throws on error, breaking the hover handler</td><td>Use <code>prefetchQuery</code> (silent errors)</td></tr>
+          <tr><td>No <code>staleTime</code> on prefetch</td><td>Repeated hovers fire repeated network calls</td><td>Add <code>staleTime: 10_000</code></td></tr>
+          <tr><td>Serial <code>await</code> in Server Component</td><td>Waterfall — requests run one after another</td><td>Use <code>Promise.all</code></td></tr>
+          <tr><td>Prefetching all list items on mount</td><td>100 hover items = 100 API calls on render</td><td>Prefetch on hover, not on list render</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>Best Practices</h3>
+    <ul class="bp-list">
+      <li>Always attach to <code>onMouseEnter</code> AND <code>onFocus</code> for accessibility</li>
+      <li>Add <code>staleTime</code> to prefetch calls to avoid duplicate requests on rapid hover</li>
+      <li>Use <code>Promise.all</code> in Server Components to parallelize prefetches</li>
+      <li>Mirror <code>queryKey</code> and <code>queryFn</code> exactly between prefetch and <code>useQuery</code></li>
+    </ul>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li>Prefetch pre-warms the cache before the component mounts</li>
+        <li><code>prefetchQuery</code> = void + silent errors; <code>fetchQuery</code> = returns data + throws</li>
+        <li>Hover + focus prefetch on links is the highest-ROI UX improvement in most apps</li>
+        <li>Always <code>Promise.all</code> for multiple server-side prefetches</li>
+        <li>Mirror <code>queryKey</code> exactly between prefetch call and <code>useQuery</code></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 6 — Pagination Optimization
+       ══════════════════════════════════════════════ -->
+  <section id="m6">
+    <h2><span class="mod-num">06</span> Pagination Optimization</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Make page transitions instant instead of showing a spinner on every page change.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>Combine <code>placeholderData: keepPreviousData</code> for smooth transitions with prefetching of the next page to eliminate loading entirely when possible.</p>
+    </div>
+
+    <h3>The Full Pattern</h3>
+<pre class="ascii">
+User on page 1
+      │
+      ├─ Page 1 loaded → cache: ['todos', { page: 1 }]
+      │
+      ├─ useEffect prefetch: → cache: ['todos', { page: 2 }] (background)
+      │
+      User clicks "Next"
+      │
+      ├─ queryKey changes to ['todos', { page: 2 }]
+      ├─ cache hit! → instant render → isPlaceholderData: false
+      │
+      ├─ useEffect prefetch: → cache: ['todos', { page: 3 }] (background)
+      │
+      User clicks "Next" again → same pattern
+</pre>
+
+    <h3>Practical Code Example</h3>
+<pre><code><span class="kw">import</span> { <span class="imp">useQuery</span>, <span class="imp">keepPreviousData</span> } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="kw">function</span> <span class="fn">TodoTable</span>() {
+  <span class="kw">const</span> [page, setPage] = <span class="fn">useState</span>(<span class="num">1</span>)
+  <span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+  <span class="kw">const</span> { data, isPlaceholderData } = <span class="fn">useQuery</span>({
+    queryKey: todoKeys.<span class="fn">list</span>({ page }),
+    queryFn: () =&gt; <span class="fn">fetchTodos</span>({ page }),
+    placeholderData: <span class="fn">keepPreviousData</span>,  <span class="cm">// page 1 stays visible while page 2 loads</span>
+    staleTime: <span class="num">30_000</span>,                   <span class="cm">// visited pages stay fresh for 30s</span>
+  })
+
+  <span class="cm">// Prefetch next page after current renders</span>
+  <span class="fn">useEffect</span>(() =&gt; {
+    <span class="kw">if</span> (!isPlaceholderData &amp;&amp; data?.hasNextPage) {
+      queryClient.<span class="fn">prefetchQuery</span>({
+        queryKey: todoKeys.<span class="fn">list</span>({ page: page + <span class="num">1</span> }),
+        queryFn: () =&gt; <span class="fn">fetchTodos</span>({ page: page + <span class="num">1</span> }),
+        staleTime: <span class="num">30_000</span>,
+      })
+    }
+  }, [data, isPlaceholderData, page, queryClient])
+
+  <span class="kw">return</span> (
+    <span class="tag">&lt;div&gt;</span>
+      <span class="tag">&lt;table</span> style={{ opacity: isPlaceholderData ? <span class="num">0.7</span> : <span class="num">1</span> }}<span class="tag">&gt;</span>
+        {<span class="cm">/* render rows */</span>}
+      <span class="tag">&lt;/table&gt;</span>
+      <span class="tag">&lt;button</span>
+        onClick={() =&gt; <span class="fn">setPage</span>(p =&gt; p - <span class="num">1</span>)}
+        disabled={page === <span class="num">1</span>}
+      <span class="tag">&gt;</span>Previous<span class="tag">&lt;/button&gt;</span>
+      <span class="tag">&lt;button</span>
+        onClick={() =&gt; <span class="fn">setPage</span>(p =&gt; p + <span class="num">1</span>)}
+        disabled={isPlaceholderData || !data?.hasNextPage}
+        <span class="cm">// disabled during transition to prevent skip-ahead waterfall</span>
+      <span class="tag">&gt;</span>Next<span class="tag">&lt;/button&gt;</span>
+    <span class="tag">&lt;/div&gt;</span>
+  )
+}</code></pre>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td><code>keepPreviousData: true</code> (v4)</td><td>TypeScript error in v5</td><td><code>placeholderData: keepPreviousData</code></td></tr>
+          <tr><td>Prefetching inside <code>select</code></td><td>Runs on every cache update</td><td>Use <code>useEffect</code> with <code>page</code> dependency</td></tr>
+          <tr><td>Not disabling "Next" during placeholder</td><td>User skips ahead, causing waterfalls</td><td>Disable when <code>isPlaceholderData</code></td></tr>
+          <tr><td>Not checking <code>hasNextPage</code> before prefetch</td><td>Prefetches empty last+1 page</td><td>Always guard with <code>data?.hasNextPage</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li><code>keepPreviousData</code> (v5 import) is the gold standard for pagination transitions</li>
+        <li>Pair with <code>useEffect</code>-based next-page prefetch for near-instant flips</li>
+        <li><code>isPlaceholderData</code> lets you show subtle opacity, not a full spinner</li>
+        <li>Disable navigation buttons during placeholder to prevent skip-ahead waterfalls</li>
+        <li>Add <code>staleTime</code> to paginated queries so visited pages don't refetch on return</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 7 — Optimistic Updates Performance
+       ══════════════════════════════════════════════ -->
+  <section id="m7">
+    <h2><span class="mod-num">07</span> Optimistic Updates Performance</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Update the UI instantly before the server responds, then reconcile when the real response arrives.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p><code>onMutate</code> writes directly to the cache via <code>setQueryData</code> (synchronous). <code>onError</code> rolls back using the snapshot. <code>onSettled</code> invalidates to sync with server truth.</p>
+    </div>
+
+    <h3>Internal Mechanics</h3>
+<pre class="ascii">
+User clicks "Like"
+        │
+        ▼
+onMutate (synchronous):
+  1. cancelQueries → stop in-flight refetch from overwriting our update
+  2. getQueryData → snapshot current cache value
+  3. setQueryData → update cache instantly → UI re-renders
+  4. return { snapshot } as context
+        │
+        ▼
+mutationFn fires (network request, async)
+        │
+   ─────┴──────────────
+   Success              Error
+   │                    │
+   onSuccess            onError:
+   │                      setQueryData(snapshot) → instant rollback
+   │                    │
+   onSettled: ──────────┴── invalidateQueries → final server sync
+</pre>
+
+    <h3>Practical Code Example</h3>
+<pre><code><span class="kw">interface</span> <span class="ty">MutationContext</span> {
+  previousTodos: <span class="ty">Todo[]</span> | <span class="kw">undefined</span>
+}
+
+<span class="kw">function</span> <span class="fn">useToggleTodo</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+  <span class="kw">return</span> <span class="fn">useMutation</span>&lt;<span class="ty">Todo</span>, <span class="ty">Error</span>, <span class="ty">number</span>, <span class="ty">MutationContext</span>&gt;({
+    mutationFn: (id) =&gt; <span class="fn">toggleTodoApi</span>(id),
+
+    onMutate: <span class="kw">async</span> (todoId) =&gt; {
+      <span class="cm">// 1. Cancel any outgoing refetches</span>
+      <span class="kw">await</span> queryClient.<span class="fn">cancelQueries</span>({ queryKey: todoKeys.<span class="fn">lists</span>() })
+
+      <span class="cm">// 2. Snapshot the previous value</span>
+      <span class="kw">const</span> previousTodos = queryClient.<span class="fn">getQueryData</span>&lt;<span class="ty">Todo[]</span>&gt;(todoKeys.<span class="fn">list</span>({}))
+
+      <span class="cm">// 3. Optimistically update — synchronous, UI updates instantly</span>
+      queryClient.<span class="fn">setQueryData</span>&lt;<span class="ty">Todo[]</span>&gt;(todoKeys.<span class="fn">list</span>({}), (old = []) =&gt;
+        old.<span class="fn">map</span>(todo =&gt;
+          todo.id === todoId ? { ...todo, done: !todo.done } : todo
+        )
+      )
+
+      <span class="cm">// 4. Return snapshot for rollback</span>
+      <span class="kw">return</span> { previousTodos }
+    },
+
+    onError: (_err, _todoId, context) =&gt; {
+      <span class="kw">if</span> (context?.previousTodos) {
+        queryClient.<span class="fn">setQueryData</span>(todoKeys.<span class="fn">list</span>({}), context.previousTodos)
+        <span class="cm">// Instant rollback — user sees revert in same JS task</span>
+      }
+    },
+
+    onSettled: () =&gt; {
+      <span class="cm">// Always resync with server — even on error</span>
+      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: todoKeys.<span class="fn">lists</span>() })
+    },
+  })
+}</code></pre>
+
+    <h3>Batching Multiple <code>setQueryData</code> Calls</h3>
+<pre><code><span class="cm">// When a mutation affects list AND detail, update both in onMutate</span>
+onMutate: <span class="kw">async</span> (todoId) =&gt; {
+  <span class="kw">await</span> queryClient.<span class="fn">cancelQueries</span>({ queryKey: todoKeys.<span class="fn">all</span> })
+
+  <span class="kw">const</span> previousList = queryClient.<span class="fn">getQueryData</span>(todoKeys.<span class="fn">lists</span>())
+  <span class="kw">const</span> previousDetail = queryClient.<span class="fn">getQueryData</span>(todoKeys.<span class="fn">detail</span>(todoId))
+
+  queryClient.<span class="fn">setQueryData</span>&lt;<span class="ty">Todo[]</span>&gt;(todoKeys.<span class="fn">lists</span>(), old =&gt;
+    old?.<span class="fn">map</span>(t =&gt; t.id === todoId ? { ...t, done: !t.done } : t)
+  )
+  queryClient.<span class="fn">setQueryData</span>&lt;<span class="ty">Todo</span>&gt;(todoKeys.<span class="fn">detail</span>(todoId), old =&gt;
+    old ? { ...old, done: !old.done } : old
+  )
+
+  <span class="kw">return</span> { previousList, previousDetail }
+}</code></pre>
+
+    <h3>Concurrent Mutations — Using <code>scope</code></h3>
+<pre class="ascii">
+Problem:
+Mutation A onMutate → snapshot: { count: 5 } → setQueryData: { count: 6 }
+Mutation B onMutate → snapshot: { count: 6 } → setQueryData: { count: 7 }
+Mutation A fails    → rolls back to { count: 5 } ← WRONG! B's change lost
+
+Fix: scope: { id: 'counter' }
+Both mutations share scope → execute SERIALLY → no snapshot conflict
+</pre>
+<pre><code><span class="fn">useMutation</span>({
+  mutationFn: <span class="fn">incrementCount</span>,
+  scope: { id: <span class="str">'counter'</span> },  <span class="cm">// serial queue for this resource</span>
+  <span class="cm">// ...</span>
+})</code></pre>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td><code>onSuccess</code> for invalidation</td><td>Cache never resyncs on error</td><td>Use <code>onSettled</code> always</td></tr>
+          <tr><td>Forgetting <code>cancelQueries</code></td><td>Background refetch overwrites optimistic update</td><td>Always cancel before <code>setQueryData</code></td></tr>
+          <tr><td>Not <code>await</code>ing <code>cancelQueries</code></td><td>Race condition with in-flight refetch</td><td><code>await queryClient.cancelQueries(...)</code></td></tr>
+          <tr><td>No rollback in <code>onError</code></td><td>Failed mutation leaves stale optimistic data</td><td>Return snapshot from <code>onMutate</code>, restore in <code>onError</code></td></tr>
+          <tr><td>Concurrent mutations without <code>scope</code></td><td>Rollback restores wrong snapshot</td><td>Add <code>scope: { id: 'resource' }</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li><code>setQueryData</code> is synchronous — UI updates in the same JS task</li>
+        <li>Order: cancel → snapshot → update → return context → rollback on error → invalidate on settled</li>
+        <li>Use <code>onSettled</code> (not <code>onSuccess</code>) for final invalidation</li>
+        <li>Concurrent mutations on the same resource need <code>scope: { id }</code> for serial execution</li>
+        <li>Batch multiple <code>setQueryData</code> calls in one <code>onMutate</code> for multi-cache updates</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 8 — Scaling in Large Applications
+       ══════════════════════════════════════════════ -->
+  <section id="m8">
+    <h2><span class="mod-num">08</span> Scaling in Large Applications</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Patterns that keep React Query maintainable when your app grows to dozens of features and teams.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>Architectural patterns for QueryClient configuration, error observability, per-domain cache tuning, and lazy feature loading in large codebases.</p>
+    </div>
+
+    <h3>Per-Domain <code>staleTime</code> Configuration</h3>
+<pre><code><span class="cm">// Global default + per-query overrides</span>
+<span class="kw">const</span> queryClient = <span class="kw">new</span> <span class="ty">QueryClient</span>({
+  defaultOptions: {
+    queries: {
+      staleTime: <span class="num">60_000</span>,   <span class="cm">// 1 minute global default</span>
+    },
+  },
+})
+
+<span class="cm">// Override for real-time domain</span>
+<span class="fn">useQuery</span>({
+  queryKey: priceKeys.<span class="fn">detail</span>(productId),
+  queryFn: () =&gt; <span class="fn">fetchPrice</span>(productId),
+  staleTime: <span class="num">0</span>,           <span class="cm">// prices must always be fresh</span>
+})
+
+<span class="cm">// Override for static domain</span>
+<span class="fn">useQuery</span>({
+  queryKey: configKeys.<span class="fn">featureFlags</span>(),
+  queryFn: <span class="fn">fetchFeatureFlags</span>,
+  staleTime: <span class="ty">Infinity</span>,    <span class="cm">// flags never change during session</span>
+  gcTime: <span class="ty">Infinity</span>,
+})</code></pre>
+
+    <h3>Global Error Observability with <code>QueryCache</code></h3>
+<pre><code><span class="kw">import</span> { <span class="imp">QueryClient</span>, <span class="imp">QueryCache</span>, <span class="imp">MutationCache</span> } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="kw">const</span> queryClient = <span class="kw">new</span> <span class="ty">QueryClient</span>({
+  queryCache: <span class="kw">new</span> <span class="ty">QueryCache</span>({
+    onError: (error, query) =&gt; {
+      <span class="cm">// Pipe to Sentry, Datadog, etc.</span>
+      Sentry.<span class="fn">captureException</span>(error, {
+        tags: {
+          queryKey: <span class="ty">JSON</span>.<span class="fn">stringify</span>(query.queryKey),
+        },
+      })
+      <span class="cm">// Use meta for per-query behaviour</span>
+      <span class="kw">if</span> (query.meta?.showErrorToast) {
+        toast.<span class="fn">error</span>(`Something went wrong: ${error.message}`)
+      }
+    },
+  }),
+  mutationCache: <span class="kw">new</span> <span class="ty">MutationCache</span>({
+    onError: (error, _vars, _ctx, mutation) =&gt; {
+      Sentry.<span class="fn">captureException</span>(error, {
+        tags: { mutationKey: <span class="ty">JSON</span>.<span class="fn">stringify</span>(mutation.options.mutationKey) },
+      })
+    },
+  }),
+})
+
+<span class="cm">// Use meta to control global handler behaviour</span>
+<span class="fn">useQuery</span>({
+  queryKey: userKeys.<span class="fn">me</span>(),
+  queryFn: <span class="fn">fetchCurrentUser</span>,
+  meta: {
+    showErrorToast: <span class="kw">true</span>,
+    source: <span class="str">'auth-header'</span>,
+  },
+})</code></pre>
+
+    <h3>Per-Feature Key Factory Structure</h3>
+<pre class="ascii">
+src/
+  features/
+    todos/
+      queryKeys.ts        ← todoKeys factory (team A owns this)
+      hooks/
+        useTodos.ts
+        useCreateTodo.ts
+    users/
+      queryKeys.ts        ← userKeys factory (team B owns this)
+      hooks/
+        useCurrentUser.ts
+    products/
+      queryKeys.ts        ← productKeys factory (team C owns this)
+
+Benefits:
+  ✓ No merge conflicts on a single queryKeys.ts
+  ✓ Clear feature ownership
+  ✓ Each team can tune staleTime for their domain
+</pre>
+
+    <h3>Common Mistakes</h3>
+    <div class="callout warn">
+      <div class="callout-label">⚠ Common Mistakes</div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+          <tr><td>One <code>queryKeys.ts</code> for entire app</td><td>Merge conflicts in large teams</td><td>Per-feature key files</td></tr>
+          <tr><td>Global <code>staleTime: 0</code></td><td>Wastes bandwidth on static data</td><td>Sensible default + per-query override</td></tr>
+          <tr><td>No error boundary plumbing</td><td>Silent cache failures in production</td><td>Wire <code>QueryCache.onError</code> to observability</td></tr>
+          <tr><td><code>queryClient.clear()</code> on error</td><td>Destroys all cached data</td><td>Use targeted <code>invalidateQueries</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li>Set a sensible global default <code>staleTime</code>, override per query for exceptions</li>
+        <li><code>QueryCache.onError</code> is your global error pipeline — wire it to Sentry/Datadog</li>
+        <li>Use <code>meta</code> to pass routing/tracing/feature context through to global handlers</li>
+        <li>Scale key factories per-feature, not per-app</li>
+        <li><code>queryClient.clear()</code> is nuclear — prefer targeted invalidation</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       MODULE 9 — Performance Debugging
+       ══════════════════════════════════════════════ -->
+  <section id="m9">
+    <h2><span class="mod-num">09</span> Performance Debugging</h2>
+
+    <h3>Definition</h3>
+    <div class="definition-block">
+      <div class="label">Simple</div>
+      <p>Use the right tools to find out WHY your app is slow or making too many requests.</p>
+    </div>
+    <div class="definition-block">
+      <div class="label">Technical</div>
+      <p>Combines React DevTools Profiler, TanStack Query DevTools, and query <code>meta</code> fields for tracing. Each tool answers a different performance question.</p>
+    </div>
+
+    <h3>TanStack Query DevTools — Reading Guide</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>DevTools Indicator</th><th>What It Means</th><th>Action</th></tr>
+        <tr><td>High observer count (e.g., 15)</td><td>Many components subscribed to same query</td><td>Use <code>select</code> to narrow subscriptions</td></tr>
+        <tr><td><code>stale: true</code> immediately</td><td><code>staleTime: 0</code> on rarely-changing data</td><td>Increase <code>staleTime</code></td></tr>
+        <tr><td>"Last Updated" timestamp keeps changing</td><td>Multiple mount or window focus triggers</td><td>Adjust <code>refetchOnWindowFocus</code>, <code>staleTime</code></td></tr>
+        <tr><td>Query flashing "fetching" on tab switch</td><td><code>refetchOnWindowFocus: true</code> + stale data</td><td>Set appropriate <code>staleTime</code></td></tr>
+        <tr><td><code>isFetching: true</code> while <code>status: success</code></td><td>Normal background refetch in progress</td><td>Show subtle loading indicator; not a bug</td></tr>
+      </table>
+    </div>
+
+    <h3>Debugging Walkthrough 1: "My API gets called 3 times"</h3>
+<pre class="ascii">
+Observation: /api/todos called 3 times on page load
+
+Step 1: Open TanStack Query DevTools
+        → Find ['todos'] query
+        → Observer count: 3
+
+Step 2: 3 observers = 3 components independently subscribed
+        → Two mounted at different times (no deduplication for sequential mounts)
+        → One refetched on window focus
+
+Step 3: Solutions:
+        a) Lift query to common parent, pass data down via props
+        b) Increase staleTime → second mount is a cache hit
+        c) Set refetchOnWindowFocus: false if focus refetch isn't needed
+</pre>
+
+    <h3>Debugging Walkthrough 2: "Pagination flickers"</h3>
+<pre class="ascii">
+Observation: Changing pages shows empty table for 200ms
+
+Step 1: Check if keepPreviousData is applied
+        → v4 API (keepPreviousData: true) → migrate to v5
+        → import { keepPreviousData } from '@tanstack/react-query'
+        → placeholderData: keepPreviousData
+
+Step 2: Check if next page is being prefetched
+        → DevTools: does ['todos', { page: 2 }] exist before user clicks "Next"?
+        → If not: add useEffect prefetch after page 1 loads
+
+Step 3: Check staleTime on paginated queries
+        → If 0: page 1 is stale on return → set staleTime: 30_000
+</pre>
+
+    <h3>Debugging Walkthrough 3: "select causes re-renders"</h3>
+<pre class="ascii">
+Observation: React Profiler shows component re-rendering on every keystroke
+
+Step 1: Check if select function is stable
+        → Inline arrow function? → New reference every render
+
+Step 2: Move selector to module level
+        const selectTodoTitles = (data: Todo[]) => data.map(t => t.title)
+
+Step 3: Verify with React Profiler
+        → After fix: component only re-renders when titles actually change
+</pre>
+
+    <h3>Adding <code>meta</code> for Production Tracing</h3>
+<pre><code><span class="fn">useQuery</span>({
+  queryKey: userKeys.<span class="fn">me</span>(),
+  queryFn: <span class="fn">fetchCurrentUser</span>,
+  meta: {
+    source: <span class="str">'auth-header'</span>,     <span class="cm">// visible in DevTools Explorer panel</span>
+    feature: <span class="str">'checkout'</span>,        <span class="cm">// for error attribution</span>
+  },
+})
+
+<span class="cm">// In QueryCache.onError — use meta for routing</span>
+onError: (error, query) =&gt; {
+  logger.<span class="fn">error</span>('Query failed', {
+    key: query.queryKey,
+    source: query.meta?.source,
+    feature: query.meta?.feature,
+  })
+}</code></pre>
+
+    <h3>Performance Audit Checklist</h3>
+    <div class="callout good">
+      <div class="callout-label">✓ Audit Checklist</div>
+      <ul class="bp-list">
+        <li><code>staleTime</code> tuned per domain (not all 0)</li>
+        <li><code>refetchOnWindowFocus</code> disabled for static data</li>
+        <li><code>select</code> selectors at module level or in <code>useCallback</code></li>
+        <li><code>keepPreviousData</code> (v5 import) on paginated queries</li>
+        <li>Next page prefetched in <code>useEffect</code></li>
+        <li><code>cancelQueries</code> called before optimistic <code>setQueryData</code></li>
+        <li><code>onSettled</code> (not <code>onSuccess</code>) for mutation invalidation</li>
+        <li><code>QueryCache.onError</code> wired to observability</li>
+        <li>Key factories in use (no magic strings)</li>
+        <li>Hover prefetch on navigation links</li>
+        <li><code>meta: { source }</code> on critical queries</li>
+        <li>DevTools observer count reviewed for high-traffic queries</li>
+      </ul>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-label">Key Takeaways</div>
+      <ul>
+        <li>DevTools: observer count, stale flag, last updated — three signals for 80% of issues</li>
+        <li>React Profiler finds components that re-render too often — look for <code>select</code> issues</li>
+        <li>High observer count alone is fine; check if all observers need full data (use <code>select</code>)</li>
+        <li><code>meta: { source }</code> unlocks query attribution in production error logs</li>
+        <li>Run the audit checklist before shipping a performance-critical page</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       QUIZ
+       ══════════════════════════════════════════════ -->
+  <section id="quiz">
+    <h2>Quiz Questions</h2>
+
+    <details>
+      <summary>Q1 — What does a high observer count in DevTools tell you?</summary>
+      <div class="answer">
+        <p>High observer count means many components are individually subscribed to the same query. This does NOT mean multiple network requests — deduplication ensures one request. However, if each subscriber receives the full dataset and only needs a slice, you're triggering unnecessary re-renders. Solution: use <code>select</code> to narrow each subscriber's data surface, or lift the query to a shared parent and pass data via props.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Q2 — What is the v5 API for the v4 option <code>keepPreviousData: true</code>?</summary>
+      <div class="answer">
+        <p><code>import { keepPreviousData } from '@tanstack/react-query'</code> then <code>placeholderData: keepPreviousData</code>. It is no longer a boolean flag on <code>useQuery</code> — it's an imported function used as the value of <code>placeholderData</code>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Q3 — Why use <code>onSettled</code> instead of <code>onSuccess</code> for invalidation in a mutation?</summary>
+      <div class="answer">
+        <p><code>onSuccess</code> only fires if the mutation succeeds. If the server returns an error, <code>onSuccess</code> never runs, leaving the cache in the optimistically-updated (wrong) state. <code>onSettled</code> runs after both success and error, ensuring the cache is always resynced with server truth.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Q4 — What is the difference between <code>initialData</code> and <code>placeholderData</code>?</summary>
+      <div class="answer">
+        <p><code>initialData</code> is written to the cache and treated as a real fetch result — React Query checks <code>staleTime</code> against <code>initialDataUpdatedAt</code> to decide if a background refetch is needed. <code>placeholderData</code> is never written to cache — it's only shown in the UI while the real fetch is in-flight, and <code>isPlaceholderData: true</code> flags it as active.</p>
+        <p>Use <code>initialData</code> when the data is real (from another query's cache). Use <code>placeholderData</code> when it's a UI-only stand-in.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Q5 — Why does an inline <code>select</code> arrow function not prevent re-renders?</summary>
+      <div class="answer">
+        <p><code>filter()</code> returns a new array on every call. React Query uses <code>Object.is</code> to compare the previous and new selected values. <code>Object.is([], [])</code> is <code>false</code> (different references), so the comparison always shows "changed", triggering a re-render every time the cache is updated — even if the contents are identical.</p>
+        <p>Fix: define the selector at module level so it's a stable reference, allowing React Query to cache the output and compare the result meaningfully.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Q6 — Why must you <code>await queryClient.cancelQueries()</code> inside <code>onMutate</code>?</summary>
+      <div class="answer">
+        <p>Without <code>await</code>, the cancellation is not guaranteed to complete before you call <code>setQueryData</code>. An in-flight refetch could finish after your optimistic update and overwrite it with stale server data, making the UI flicker or show the wrong state. The <code>await</code> ensures all in-flight requests for that key are cancelled before you modify the cache.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       FULL CHECKLIST
+       ══════════════════════════════════════════════ -->
+  <section id="checklist">
+    <h2>Full Checklist of Concepts Learned</h2>
+    <div class="full-checklist">
+      <div class="cl-group">
+        <h4>Module 1 — Preventing Unnecessary Requests</h4>
+        <label><input type="checkbox" /> <code>staleTime</code> tuning per domain</label>
+        <label><input type="checkbox" /> <code>refetchOnWindowFocus</code> / <code>refetchOnReconnect</code> / <code>refetchOnMount</code></label>
+        <label><input type="checkbox" /> <code>enabled: !!dep</code> pattern</label>
+        <label><input type="checkbox" /> Deduplication mechanics for simultaneous mounts</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 2 — Query Key Design</h4>
+        <label><input type="checkbox" /> Hierarchical key structure (all → lists → list → details → detail)</label>
+        <label><input type="checkbox" /> Partial vs exact matching in <code>invalidateQueries</code></label>
+        <label><input type="checkbox" /> Key factory pattern (<code>queryKeys.ts</code>)</label>
+        <label><input type="checkbox" /> Unstable object literals as keys = cache miss</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 3 — select Optimization</h4>
+        <label><input type="checkbox" /> <code>select</code> runs per subscriber, not per cache write</label>
+        <label><input type="checkbox" /> <code>Object.is</code> comparison for re-render decision</label>
+        <label><input type="checkbox" /> Module-level selectors for stability</label>
+        <label><input type="checkbox" /> <code>useQuery&lt;TData, TError, TSelected&gt;</code> generics</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 4 — placeholderData &amp; initialData</h4>
+        <label><input type="checkbox" /> <code>placeholderData</code>: UI-only, never in cache</label>
+        <label><input type="checkbox" /> <code>initialData</code>: seeds cache as real data</label>
+        <label><input type="checkbox" /> <code>keepPreviousData</code> (v5 import, not boolean)</label>
+        <label><input type="checkbox" /> <code>initialDataUpdatedAt</code> for staleness check</label>
+        <label><input type="checkbox" /> <code>isPlaceholderData</code> flag for subtle UI treatment</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 5 — Prefetching Strategies</h4>
+        <label><input type="checkbox" /> <code>prefetchQuery</code> vs <code>fetchQuery</code></label>
+        <label><input type="checkbox" /> Hover + focus prefetch pattern</label>
+        <label><input type="checkbox" /> <code>Promise.all</code> for parallel server-side prefetch</label>
+        <label><input type="checkbox" /> <code>staleTime</code> on prefetch calls to avoid duplicates</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 6 — Pagination Optimization</h4>
+        <label><input type="checkbox" /> <code>keepPreviousData</code> + next-page prefetch pattern</label>
+        <label><input type="checkbox" /> <code>isPlaceholderData</code> for subtle loading indicator</label>
+        <label><input type="checkbox" /> Disabling navigation during placeholder</label>
+        <label><input type="checkbox" /> Guard next-page prefetch with <code>hasNextPage</code></label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 7 — Optimistic Updates</h4>
+        <label><input type="checkbox" /> cancel → snapshot → <code>setQueryData</code> → return context</label>
+        <label><input type="checkbox" /> <code>onError</code> rollback with snapshot</label>
+        <label><input type="checkbox" /> <code>onSettled</code> invalidation (not <code>onSuccess</code>)</label>
+        <label><input type="checkbox" /> <code>scope: { id }</code> for serial concurrent mutations</label>
+        <label><input type="checkbox" /> Batching <code>setQueryData</code> for multi-cache updates</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 8 — Scaling</h4>
+        <label><input type="checkbox" /> Per-domain <code>staleTime</code> overrides</label>
+        <label><input type="checkbox" /> <code>QueryCache.onError</code> for global observability</label>
+        <label><input type="checkbox" /> <code>meta</code> for query attribution/tracing</label>
+        <label><input type="checkbox" /> Per-feature key factory files</label>
+      </div>
+      <div class="cl-group">
+        <h4>Module 9 — Performance Debugging</h4>
+        <label><input type="checkbox" /> DevTools: observer count, stale flag, last updated</label>
+        <label><input type="checkbox" /> React Profiler: finding components that re-render too often</label>
+        <label><input type="checkbox" /> Triple-fetch debugging walkthrough</label>
+        <label><input type="checkbox" /> <code>meta: { source }</code> for production tracing</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       NEXT TOPIC
+       ══════════════════════════════════════════════ -->
+  <div class="next-topic" id="next">
+    <div class="nt-label">Suggested Next Topic</div>
+    <h3>Phase 6 — Production Debugging Scenarios</h3>
+    <p>
+      You've learned the performance tools. Phase 6 takes you through 9 real debugging stories —
+      double fetches, stale UI after mutations, broken optimistic updates in concurrent scenarios,
+      and the dreaded Next.js hydration mismatch. Each scenario walks through investigation →
+      DevTools reading → root cause → fix → prevention.
+    </p>
+  </div>
+
+</main>
+
+<script>
+  // Sidebar active link on scroll
+  const sections = document.querySelectorAll('section[id], div[id="next"]')
+  const links = document.querySelectorAll('#sidebar nav a')
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(link => {
+          link.classList.remove('active')
+          if (link.getAttribute('href') === '#' + entry.target.id) {
+            link.classList.add('active')
+          }
+        })
+      }
+    })
+  }, { rootMargin: '-20% 0px -70% 0px' })
+
+  sections.forEach(s => observer.observe(s))
+</script>
+
+</body>
+</html>

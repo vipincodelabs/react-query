@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TanStack Query v5 — Learning Guide</title>
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bdr:#30363d;--txt:#c9d1d9;--muted:#8b949e;--blue:#58a6ff;--purple:#bc8cff;--green:#3fb950;--red:#f85149;--orange:#e3b341;--cyan:#39c5cf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+
+.hdr{position:fixed;top:0;left:0;right:0;height:60px;background:var(--bg2);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 32px;z-index:100;gap:12px}
+.hdr .badge{background:#1f6feb;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:.5px}
+.hdr h1{font-size:16px;font-weight:600}
+
+.hero{padding:120px 32px 60px;text-align:center;max-width:720px;margin:0 auto}
+.hero h2{font-size:36px;font-weight:700;letter-spacing:-.5px;margin-bottom:14px}
+.hero h2 span{color:var(--blue)}
+.hero p{font-size:16px;color:var(--muted);line-height:1.8}
+
+.phases{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;padding:0 32px 80px;max-width:1100px;margin:0 auto}
+
+.card{background:var(--bg2);border:1px solid var(--bdr);border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:14px;transition:border-color .2s,transform .15s}
+.card:hover{border-color:var(--blue);transform:translateY(-2px)}
+
+.card-top{display:flex;align-items:center;gap:12px}
+.phase-num{font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:.5px}
+.phase-num.p1{background:rgba(63,185,80,.15);color:var(--green)}
+.phase-num.p2{background:rgba(88,166,255,.15);color:var(--blue)}
+.phase-num.p3{background:rgba(188,140,255,.15);color:var(--purple)}
+.phase-num.p4{background:rgba(227,179,65,.15);color:var(--orange)}
+.phase-num.p5{background:rgba(57,197,207,.15);color:var(--cyan)}
+
+.card h3{font-size:17px;font-weight:700;color:var(--txt)}
+.card p{font-size:13px;color:var(--muted);line-height:1.7;flex:1}
+
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bg3);color:var(--muted);border:1px solid var(--bdr)}
+
+.card-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--blue);margin-top:4px;align-self:flex-start}
+.card-link::after{content:'→';transition:transform .15s}
+.card:hover .card-link::after{transform:translateX(3px)}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <span class="badge">TanStack Query v5</span>
+  <h1>Learning Guide</h1>
+</header>
+
+<div class="hero">
+  <h2>Master <span>React Query</span> from Zero to Expert</h2>
+  <p>A structured, phase-by-phase learning path covering fundamentals through advanced performance patterns and Next.js App Router integration.</p>
+</div>
+
+<div class="phases">
+
+  <div class="card">
+    <div class="card-top">
+      <span class="phase-num p1">Phase 1</span>
+    </div>
+    <h3>Fundamentals</h3>
+    <p>Core concepts of TanStack Query v5 — query keys, useQuery, QueryClient, caching, background refetching, and the stale-while-revalidate pattern.</p>
+    <div class="tags">
+      <span class="tag">useQuery</span>
+      <span class="tag">QueryClient</span>
+      <span class="tag">Caching</span>
+      <span class="tag">staleTime</span>
+    </div>
+    <a class="card-link" href="phase-1-fundamentals.html">Open Phase 1</a>
+  </div>
+
+  <div class="card">
+    <div class="card-top">
+      <span class="phase-num p2">Phase 2</span>
+    </div>
+    <h3>Intermediate Patterns</h3>
+    <p>Mutations, dependent queries, paginated & infinite queries, query invalidation, and optimistic updates for real-world data management.</p>
+    <div class="tags">
+      <span class="tag">useMutation</span>
+      <span class="tag">Pagination</span>
+      <span class="tag">Optimistic UI</span>
+      <span class="tag">Invalidation</span>
+    </div>
+    <a class="card-link" href="phase-2-intermediate.html">Open Phase 2</a>
+  </div>
+
+  <div class="card">
+    <div class="card-top">
+      <span class="phase-num p3">Phase 3</span>
+    </div>
+    <h3>Deep Understanding</h3>
+    <p>Internals of the query cache, observer pattern, garbage collection, query deduplication, and advanced cache manipulation strategies.</p>
+    <div class="tags">
+      <span class="tag">Cache Internals</span>
+      <span class="tag">Observers</span>
+      <span class="tag">GC</span>
+      <span class="tag">Deduplication</span>
+    </div>
+    <a class="card-link" href="phase-3-deep-understanding.html">Open Phase 3</a>
+  </div>
+
+  <div class="card">
+    <div class="card-top">
+      <span class="phase-num p4">Phase 4</span>
+    </div>
+    <h3>Next.js App Router</h3>
+    <p>Server-side integration with Next.js App Router — prefetching on the server, hydration, streaming with Suspense, and RSC boundaries.</p>
+    <div class="tags">
+      <span class="tag">App Router</span>
+      <span class="tag">Prefetch</span>
+      <span class="tag">Hydration</span>
+      <span class="tag">Suspense</span>
+    </div>
+    <a class="card-link" href="phase-4-nextjs-app-router.html">Open Phase 4</a>
+  </div>
+
+  <div class="card">
+    <div class="card-top">
+      <span class="phase-num p5">Phase 5</span>
+    </div>
+    <h3>Performance Optimization</h3>
+    <p>Advanced performance techniques — select transforms, structural sharing, query splitting, parallel queries, and minimizing unnecessary re-renders.</p>
+    <div class="tags">
+      <span class="tag">select</span>
+      <span class="tag">Re-renders</span>
+      <span class="tag">Structural Sharing</span>
+      <span class="tag">Parallel Queries</span>
+    </div>
+    <a class="card-link" href="phase-5-performance-optimization.html">Open Phase 5</a>
+  </div>
+
+</div>
+
+</body>
+</html>

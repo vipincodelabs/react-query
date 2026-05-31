@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Phase 3 — Deep Understanding: TanStack Query v5</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#30363d;
+  --border:#30363d;--text:#c9d1d9;--text2:#8b949e;--text3:#6e7681;
+  --accent:#58a6ff;--accent2:#3fb950;--warn:#d29922;--danger:#f85149;
+  --purple:#bc8cff;--cyan:#79c0ff;--orange:#ffa657;
+  --sidebar:260px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.7;display:flex;min-height:100vh}
+
+/* SIDEBAR */
+#sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;padding-bottom:40px}
+#sidebar::-webkit-scrollbar{width:4px}
+#sidebar::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+.sidebar-header{padding:20px 16px 12px;border-bottom:1px solid var(--border)}
+.sidebar-header h2{font-size:13px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.sidebar-header p{font-size:11px;color:var(--text3);margin-top:4px}
+.sidebar-nav{padding:12px 0}
+.nav-group{margin-bottom:4px}
+.nav-group-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:8px 16px 4px}
+.nav-link{display:block;padding:6px 16px;font-size:13px;color:var(--text2);text-decoration:none;border-left:2px solid transparent;transition:all .15s}
+.nav-link:hover,.nav-link.active{color:var(--accent);border-left-color:var(--accent);background:rgba(88,166,255,.06)}
+
+/* MAIN */
+#main{margin-left:var(--sidebar);flex:1;padding:48px 40px;max-width:980px}
+@media(max-width:900px){#sidebar{display:none}#main{margin-left:0;padding:24px 16px}}
+
+/* TYPOGRAPHY */
+h1{font-size:2rem;font-weight:700;color:#fff;margin-bottom:8px}
+h2{font-size:1.4rem;font-weight:600;color:var(--cyan);margin:48px 0 16px;padding-top:8px;border-top:1px solid var(--border)}
+h3{font-size:1.1rem;font-weight:600;color:var(--accent);margin:32px 0 12px}
+h4{font-size:.95rem;font-weight:600;color:var(--orange);margin:24px 0 8px}
+p{margin-bottom:14px;color:var(--text)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+ul,ol{padding-left:20px;margin-bottom:14px}
+li{margin-bottom:6px}
+strong{color:#e6edf3;font-weight:600}
+code{font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:13px;background:var(--bg3);color:var(--orange);padding:2px 6px;border-radius:4px;border:1px solid var(--border)}
+
+/* PHASE BANNER */
+.phase-banner{background:linear-gradient(135deg,#1a2332,#1e2a3a);border:1px solid var(--accent);border-radius:10px;padding:24px 28px;margin-bottom:48px}
+.phase-banner .phase-tag{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.phase-banner h1{font-size:1.8rem;margin-bottom:8px}
+.phase-banner p{color:var(--text2);margin:0;font-size:14px}
+
+/* MODULE SECTION */
+.module{margin-bottom:80px}
+.module-header{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-bottom:32px}
+.module-tag{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.module-header h2{font-size:1.5rem;color:#fff;margin:0;padding:0;border:none}
+.module-header p{color:var(--text2);margin-top:8px;margin-bottom:0;font-size:14px}
+
+/* CONCEPT BLOCKS */
+.def-block{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+@media(max-width:700px){.def-block{grid-template-columns:1fr}}
+.def-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px}
+.def-card .label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.def-card.simple .label{color:var(--accent2)}
+.def-card.technical .label{color:var(--purple)}
+.def-card p{margin:0;font-size:14px}
+
+/* USE/NOT-USE */
+.use-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+@media(max-width:700px){.use-grid{grid-template-columns:1fr}}
+.use-card{border-radius:8px;padding:16px;border:1px solid}
+.use-card.use{background:rgba(63,185,80,.06);border-color:rgba(63,185,80,.25)}
+.use-card.nouse{background:rgba(248,81,73,.06);border-color:rgba(248,81,73,.25)}
+.use-card .label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.use-card.use .label{color:var(--accent2)}
+.use-card.nouse .label{color:var(--danger)}
+.use-card ul{margin:0;padding-left:16px}
+.use-card li{font-size:13px;margin-bottom:4px}
+
+/* CODE BLOCKS */
+.code-wrap{position:relative;margin:16px 0 24px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.code-header{background:var(--bg3);padding:8px 16px;font-size:12px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.code-header .filename{color:var(--text2);font-weight:500}
+pre{background:var(--bg2);padding:20px;overflow-x:auto;margin:0}
+pre code{background:none;border:none;padding:0;color:var(--text);font-size:13px;line-height:1.7}
+.kw{color:#ff7b72}
+.fn{color:#d2a8ff}
+.str{color:#a5d6ff}
+.num{color:#79c0ff}
+.cmt{color:#8b949e;font-style:italic}
+.type{color:#ffa657}
+.prop{color:#79c0ff}
+.op{color:#ff7b72}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;margin:16px 0 24px;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--bg3);color:var(--text2);font-weight:600;text-align:left;padding:10px 14px;border-bottom:1px solid var(--border)}
+td{padding:9px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+td code{font-size:12px}
+
+/* CALLOUT BOXES */
+.callout{border-radius:8px;padding:16px 20px;margin:16px 0 24px;border-left:3px solid}
+.callout .callout-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.callout p,.callout li{font-size:13px;margin-bottom:4px}
+.callout ul{margin:0;padding-left:16px}
+.callout.mistake{background:rgba(248,81,73,.07);border-color:var(--danger)}
+.callout.mistake .callout-title{color:var(--danger)}
+.callout.tip{background:rgba(88,166,255,.07);border-color:var(--accent)}
+.callout.tip .callout-title{color:var(--accent)}
+.callout.warn{background:rgba(210,153,34,.07);border-color:var(--warn)}
+.callout.warn .callout-title{color:var(--warn)}
+.callout.success{background:rgba(63,185,80,.07);border-color:var(--accent2)}
+.callout.success .callout-title{color:var(--accent2)}
+
+/* INTERNALS STEP */
+.step-list{counter-reset:step;margin:16px 0 24px}
+.step{display:flex;gap:14px;margin-bottom:12px}
+.step-num{min-width:28px;height:28px;background:var(--accent);color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.step-body{flex:1;padding-top:4px;font-size:14px}
+
+/* ASCII DIAGRAM */
+.ascii{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:20px;font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:12px;color:var(--cyan);line-height:1.6;overflow-x:auto;margin:16px 0 24px;white-space:pre}
+
+/* BEST PRACTICES */
+.bp-list{list-style:none;padding:0;margin:12px 0 24px}
+.bp-list li{display:flex;gap:10px;margin-bottom:10px;font-size:14px}
+.bp-list li::before{content:"✦";color:var(--accent2);flex-shrink:0;margin-top:2px}
+
+/* CHALLENGE */
+.challenge{background:linear-gradient(135deg,rgba(88,166,255,.06),rgba(188,140,255,.06));border:1px solid rgba(88,166,255,.3);border-radius:10px;padding:20px 24px;margin:24px 0}
+.challenge-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--purple);margin-bottom:10px}
+.challenge p{margin-bottom:10px;font-size:14px}
+.challenge .hint{font-size:12px;color:var(--text3);font-style:italic}
+
+/* TAKEAWAYS */
+.takeaways{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin:16px 0 32px}
+.takeaways-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:10px}
+.takeaways ul{margin:0;padding-left:16px}
+.takeaways li{font-size:13px;margin-bottom:6px}
+
+/* QUIZ */
+details{margin-bottom:10px}
+details summary{cursor:pointer;padding:10px 14px;background:var(--bg3);border-radius:6px;font-size:13px;font-weight:500;list-style:none;border:1px solid var(--border);transition:background .15s}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▶ "}
+details[open] summary::before{content:"▼ "}
+details summary:hover{background:var(--bg4)}
+.quiz-answer{background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;padding:14px;font-size:13px}
+.quiz-section{margin:16px 0 24px}
+
+/* CHECKLIST */
+.checklist{columns:2;column-gap:24px;margin:16px 0 32px}
+@media(max-width:700px){.checklist{columns:1}}
+.checklist label{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;font-size:13px;cursor:pointer;break-inside:avoid}
+.checklist input[type=checkbox]{accent-color:var(--accent);margin-top:3px;flex-shrink:0}
+
+/* REAL WORLD */
+.rw-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:20px;margin:16px 0 24px}
+.rw-box .rw-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--warn);margin-bottom:8px}
+.rw-box p{margin-bottom:10px;font-size:14px}
+.rw-box ul{margin:0;padding-left:16px}
+.rw-box li{font-size:13px;margin-bottom:4px}
+
+/* NEXT TOPIC BANNER */
+.next-banner{background:linear-gradient(135deg,rgba(63,185,80,.08),rgba(88,166,255,.08));border:1px solid var(--accent2);border-radius:10px;padding:24px 28px;margin-top:64px;text-align:center}
+.next-banner .next-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent2);margin-bottom:10px}
+.next-banner h3{font-size:1.2rem;color:#fff;margin-bottom:8px}
+.next-banner p{color:var(--text2);font-size:14px;margin:0}
+
+/* DIVIDER */
+.section-divider{height:1px;background:var(--border);margin:40px 0}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <h2>Phase 3</h2>
+    <p>Deep Understanding — Internals &amp; Advanced</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group">
+      <div class="nav-group-label">Modules</div>
+      <a class="nav-link" href="#module1">1 · Internals</a>
+      <a class="nav-link" href="#module2">2 · Query Keys Mastery</a>
+      <a class="nav-link" href="#module3">3 · Stale vs Fresh</a>
+      <a class="nav-link" href="#module4">4 · Background Refetching</a>
+      <a class="nav-link" href="#module5">5 · Garbage Collection</a>
+      <a class="nav-link" href="#module6">6 · Retry Behavior</a>
+      <a class="nav-link" href="#module7">7 · Network Handling</a>
+      <a class="nav-link" href="#module8">8 · Query Cancellation</a>
+      <a class="nav-link" href="#module9">9 · Polling</a>
+      <a class="nav-link" href="#module10">10 · Optimistic Updates</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Reference</div>
+      <a class="nav-link" href="#checklist">Checklist</a>
+      <a class="nav-link" href="#next">Next Phase</a>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- PHASE BANNER -->
+  <div class="phase-banner">
+    <div class="phase-tag">Phase 3 of 7</div>
+    <h1>Deep Understanding</h1>
+    <p>TanStack Query v5 internals, cache lifecycle, advanced patterns — build a real mental model, not just surface knowledge.</p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 1 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module1">
+    <div class="module-header">
+      <div class="module-tag">Module 1</div>
+      <h2>How TanStack Query Works Internally</h2>
+      <p>QueryCache, MutationCache, the observer pattern, deduplication, and structural sharing.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>TanStack Query has an in-memory store (the cache) that your components subscribe to, like following a news feed — when new data arrives, everyone subscribed gets notified.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>Built on <code>QueryCache</code> and <code>MutationCache</code>. Components create <strong>Observer</strong> subscriptions on query entries. When a query fetches, all observers are notified synchronously. Deduplication, background refetching, and GC happen at the cache level — completely outside React.</p>
+      </div>
+    </div>
+
+    <h3>Why It Exists / What Problem It Solves</h3>
+    <p>Before React Query, managing server data with <code>useEffect + useState</code> meant ten components needing the same user profile would fire ten API calls. There was no shared layer to deduplicate, cache, or notify all components at once. The observer pattern solves this: one underlying request, many consumers, zero duplication.</p>
+
+    <h3>When to Use This Mental Model / When NOT To</h3>
+    <div class="use-grid">
+      <div class="use-card use">
+        <div class="label">Use this model when you wonder…</div>
+        <ul>
+          <li>Why did a component re-render after an unrelated fetch?</li>
+          <li>Why does the same query fire only once even when mounted 5 times?</li>
+          <li>How does React Query know when to garbage-collect?</li>
+          <li>Debugging double fetches or stale UI</li>
+        </ul>
+      </div>
+      <div class="use-card nouse">
+        <div class="label">Don't reach into QueryCache directly for…</div>
+        <ul>
+          <li>Application-level data reads — use <code>queryClient.getQueryData()</code></li>
+          <li>Routine cache manipulation — use invalidation APIs</li>
+          <li>Every debug session — DevTools is faster for quick inspection</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">┌─────────────────────────────────────────────────────────┐
+│                     QueryClient                         │
+│                                                         │
+│   ┌──────────────────┐    ┌──────────────────────────┐ │
+│   │   QueryCache     │    │     MutationCache        │ │
+│   │                  │    │                          │ │
+│   │  Map&lt;string,     │    │  Array&lt;Mutation&gt;         │ │
+│   │   Query&gt;         │    │                          │ │
+│   └────────┬─────────┘    └──────────────────────────┘ │
+│            │                                            │
+│      ┌─────▼──────┐                                     │
+│      │  Query     │  ← one entry per unique queryKey    │
+│      │  (entity)  │                                     │
+│      │  state:    │                                     │
+│      │   data     │                                     │
+│      │   error    │                                     │
+│      │   status   │                                     │
+│      │   dataUpdatedAt                                  │
+│      └─────┬──────┘                                     │
+│            │  notifies                                   │
+│     ┌──────┴────────────┐                              │
+│     │    Observer[]     │  ← one per useQuery() call   │
+│     │  (components)     │                              │
+│     └───────────────────┘                              │
+└─────────────────────────────────────────────────────────┘</pre>
+
+    <div class="step-list">
+      <div class="step"><div class="step-num">1</div><div class="step-body"><strong>Component mounts</strong> — <code>useQuery(key, fn)</code> is called. React Query looks inside <code>QueryCache</code> for an existing <code>Query</code> with that key hash.</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body"><strong>Cache miss</strong> — A new <code>Query</code> entity is created and stored. An <strong>Observer</strong> is created and attached to it.</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body"><strong>Fetch triggered</strong> — The <code>Query</code> calls <code>queryFn</code>. While fetching: <code>status: 'pending'</code>, <code>fetchStatus: 'fetching'</code>.</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body"><strong>Deduplication</strong> — A second component mounts with the same key while the first is still fetching. It creates a second Observer on the <em>same</em> Query. No second network request fires.</div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body"><strong>Fetch succeeds</strong> — <code>Query.state.data</code> is updated. All attached Observers are notified. Each <code>useQuery()</code> returns the new data.</div></div>
+      <div class="step"><div class="step-num">6</div><div class="step-body"><strong>Component unmounts</strong> — Observer is destroyed. If zero observers remain, the GC countdown (<code>gcTime</code>) starts.</div></div>
+      <div class="step"><div class="step-num">7</div><div class="step-body"><strong>GC fires</strong> — After <code>gcTime</code> ms, the Query entity is removed from QueryCache.</div></div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-title">Structural Sharing</div>
+      <p>When new data arrives, React Query deep-compares old and new objects. If a nested object is referentially equal, it keeps the old reference. This means <code>useEffect</code> deps and <code>React.memo</code> don't break when only unrelated parts of the data changed.</p>
+    </div>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>defaultOptions.queries</code></td><td><code>QueryObserverOptions</code></td><td><code>{}</code></td><td>Applies to every <code>useQuery</code> in the app</td></tr>
+        <tr><td><code>queryCache</code></td><td><code>QueryCache</code></td><td>auto-created</td><td>Attach global lifecycle callbacks; share across clients (rare)</td></tr>
+        <tr><td><code>mutationCache</code></td><td><code>MutationCache</code></td><td>auto-created</td><td>Attach global mutation lifecycle callbacks</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">main.tsx</span><span>Global QueryCache with error observer</span></div>
+      <pre><code><span class="kw">import</span> { <span class="type">QueryClient</span>, <span class="type">QueryClientProvider</span>, <span class="type">QueryCache</span> } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>
+
+<span class="cmt">// Global error observer — attached to the cache, runs for every failed query</span>
+<span class="kw">const</span> <span class="prop">queryCache</span> = <span class="kw">new</span> <span class="fn">QueryCache</span>({
+  <span class="fn">onError</span>: (error, query) =&gt; {
+    console.<span class="fn">error</span>(<span class="str">`Query "</span>${<span class="type">String</span>(query.queryKey)}<span class="str">" failed:`</span>, error)
+  },
+})
+
+<span class="cmt">// QueryClient created ONCE outside React — never inside a component</span>
+<span class="kw">const</span> <span class="prop">queryClient</span> = <span class="kw">new</span> <span class="fn">QueryClient</span>({ queryCache })
+
+<span class="kw">export function</span> <span class="fn">App</span>() {
+  <span class="kw">return</span> (
+    <span class="op">&lt;</span><span class="type">QueryClientProvider</span> client={queryClient}<span class="op">&gt;</span>
+      <span class="op">&lt;</span><span class="type">UserProfile</span> <span class="op">/&gt;</span>
+      <span class="op">&lt;</span><span class="type">UserAvatar</span> <span class="op">/&gt;</span>   <span class="cmt">{/* same queryKey — shares ONE request */}</span>
+    <span class="op">&lt;/</span><span class="type">QueryClientProvider</span><span class="op">&gt;</span>
+  )
+}
+
+<span class="cmt">// Both components use the same key — only ONE network request fires</span>
+<span class="kw">function</span> <span class="fn">UserProfile</span>() {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({ queryKey: [<span class="str">'user'</span>, <span class="num">1</span>], queryFn: fetchUser })
+  <span class="cmt">// ...</span>
+}
+
+<span class="kw">function</span> <span class="fn">UserAvatar</span>() {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({ queryKey: [<span class="str">'user'</span>, <span class="num">1</span>], queryFn: fetchUser })
+  <span class="cmt">// NOT a second network request — subscribes to the same Query entity</span>
+}</code></pre>
+    </div>
+
+    <h3>Real-World Example</h3>
+    <div class="rw-box">
+      <div class="rw-label">Scenario — Product Page</div>
+      <p>A product page renders a hero image, a price badge, and a "recently viewed" sidebar — all needing the same product object. Without React Query: props drilling or 3 API calls. With React Query: all three <code>useQuery</code> calls share one cache entry and one request. When you invalidate after a price change, all three update simultaneously.</p>
+    </div>
+
+    <h3>Real-World Use Cases</h3>
+    <ul>
+      <li>Global error toast system: attach <code>onError</code> to <code>QueryCache</code>, display a toast for every failed query</li>
+      <li>Analytics: attach <code>onSuccess</code> to <code>QueryCache</code> to log every data load with its key and latency</li>
+      <li>Admin dashboards: many widgets share the same user/config data — automatic deduplication</li>
+      <li>Debug tooling: read <code>queryClient.getQueryCache().getAll()</code> to inspect all cached queries at runtime</li>
+    </ul>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Creating <code>new QueryClient()</code> inside a component</strong> — cache wiped every render. Create once outside the component tree.</li>
+        <li><strong>Thinking 10 components = 10 requests</strong> — the observer pattern means 1 key = 1 fetch. Check observer count in DevTools.</li>
+        <li><strong>Accessing <code>QueryCache</code> for business logic</strong> — it's infrastructure. Use <code>queryClient.getQueryData()</code> instead.</li>
+      </ul>
+    </div>
+
+    <h3>Best Practices</h3>
+    <ul class="bp-list">
+      <li>Create <code>QueryClient</code> exactly once (outside React) and pass it to <code>QueryClientProvider</code></li>
+      <li>Use <code>QueryCache</code>'s <code>onError</code> for global error logging, not per-query <code>onError</code></li>
+      <li>Never create a new <code>QueryClient</code> inside a component function</li>
+      <li>In Next.js: one <code>QueryClient</code> per request on the server, singleton on the client</li>
+    </ul>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Create a <code>QueryClient</code> with a global <code>QueryCache</code> that logs to the console every time any query fails, including the query key and error message. Then mount two components that use the same query key — open DevTools Network tab and confirm only one request fires.</p>
+      <div class="hint">Hint: Use <code>QueryCache({ onError })</code> and check the Network tab in browser DevTools for duplicate requests.</div>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li><code>QueryCache</code> is the single source of truth; <code>useQuery</code> creates an <strong>Observer</strong> subscription, not a standalone fetch</li>
+        <li>Multiple components with the same key share one <code>Query</code> entity — deduplication is automatic</li>
+        <li>Structural sharing keeps unchanged nested object references stable across fetches</li>
+        <li>GC countdown starts only when the <strong>last</strong> observer unmounts</li>
+        <li><code>QueryCache.onError</code> is the right place for global error handling</li>
+      </ul>
+    </div>
+
+    <h3>Quiz</h3>
+    <div class="quiz-section">
+      <details><summary>Q1: If 5 components all call <code>useQuery({ queryKey: ['user', 1] })</code>, how many network requests fire on first mount?</summary><div class="quiz-answer">Only <strong>1</strong>. All 5 components create Observers on the same Query entity. The first Observer triggers the fetch; the other 4 subscribe to the same in-flight request. This is deduplication — one of React Query's core guarantees.</div></details>
+      <details><summary>Q2: What is "structural sharing" and why does it matter?</summary><div class="quiz-answer">When new data arrives, React Query deep-compares old and new objects. Unchanged sub-objects keep their old reference identity. This means <code>React.memo</code> and <code>useEffect</code> deps that reference nested objects won't fire unnecessarily — preventing cascading re-renders from unrelated data changes.</div></details>
+      <details><summary>Q3: When does the garbage collection timer start?</summary><div class="quiz-answer">The GC timer starts when the <strong>last observer</strong> unmounts. If 3 components share the same key and 2 unmount, the GC timer does NOT start — it only starts when all 3 have unmounted.</div></details>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 2 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module2">
+    <div class="module-header">
+      <div class="module-tag">Module 2</div>
+      <h2>Query Keys Mastery</h2>
+      <p>Serialization rules, ordering, Query Key Factory pattern, and hierarchical invalidation.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>A query key is the address React Query uses to find, store, and invalidate cached data — like a street address for your server data.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>Query keys are arrays that are deterministically serialized into a stable string hash. React Query uses this hash as the map key in <code>QueryCache</code>. Every rule about equality, ordering, and structure flows from how that hash is computed.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">queryKey: ['todos', { status: 'done', page: 2 }]
+
+          ↓ hashKey()
+
+"[\"todos\",{\"page\":2,\"status\":\"done\"}]"
+                    ↑
+         Object keys are SORTED before hashing
+         so {status, page} === {page, status}
+
+Array POSITION matters:
+  ['todos', 'done', 2]  →  hash A
+  ['todos', 2, 'done']  →  hash B   ← DIFFERENT KEY
+
+Object KEY ORDER does NOT matter:
+  { status: 'done', page: 2 }  →  same hash as
+  { page: 2, status: 'done' }
+
+undefined in keys:
+  ['user', undefined]   ← different from  ['user']
+                           ← subtle trap when data not loaded yet</pre>
+
+    <h3>Query Key Factory Pattern</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">queryKeys.ts</span><span>Community best practice for large apps</span></div>
+      <pre><code><span class="kw">export const</span> <span class="prop">todoKeys</span> = {
+  <span class="fn">all</span>: () =&gt; [<span class="str">'todos'</span>] <span class="kw">as const</span>,
+  <span class="fn">lists</span>: () =&gt; [...todoKeys.<span class="fn">all</span>(), <span class="str">'list'</span>] <span class="kw">as const</span>,
+  <span class="fn">list</span>: (filters: <span class="type">TodoFilters</span>) =&gt; [...todoKeys.<span class="fn">lists</span>(), filters] <span class="kw">as const</span>,
+  <span class="fn">details</span>: () =&gt; [...todoKeys.<span class="fn">all</span>(), <span class="str">'detail'</span>] <span class="kw">as const</span>,
+  <span class="fn">detail</span>: (id: <span class="type">number</span>) =&gt; [...todoKeys.<span class="fn">details</span>(), id] <span class="kw">as const</span>,
+}
+
+<span class="cmt">// Usage</span>
+<span class="fn">useQuery</span>({ queryKey: todoKeys.<span class="fn">detail</span>(<span class="num">5</span>), queryFn: ... })
+
+<span class="cmt">// Invalidate ALL todo queries (lists + details)</span>
+queryClient.<span class="fn">invalidateQueries</span>({ queryKey: todoKeys.<span class="fn">all</span>() })
+
+<span class="cmt">// Invalidate ONLY list queries (not details)</span>
+queryClient.<span class="fn">invalidateQueries</span>({ queryKey: todoKeys.<span class="fn">lists</span>() })</code></pre>
+    </div>
+
+    <h3>When to Use / When NOT To</h3>
+    <div class="use-grid">
+      <div class="use-card use">
+        <div class="label">Use hierarchical keys when…</div>
+        <ul>
+          <li>You want prefix-based invalidation ("bust all todo queries")</li>
+          <li>You have filters / sort / page that affect results</li>
+          <li>You need scoped cache entries per user, team, or tenant</li>
+          <li>App has more than ~5 unique queries</li>
+        </ul>
+      </div>
+      <div class="use-card nouse">
+        <div class="label">Don't put in keys…</div>
+        <ul>
+          <li>Non-serializable values (functions, class instances, Symbols)</li>
+          <li>Values that don't actually change the API response</li>
+          <li>Random timestamps or IDs just for uniqueness</li>
+          <li>URL strings as first element (makes invalidation harder)</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Syntax — Key Rules</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Rule</th><th>Example</th><th>Result</th></tr>
+        <tr><td>Array position matters</td><td><code>['a','b']</code> vs <code>['b','a']</code></td><td>Different hash — different cache entry</td></tr>
+        <tr><td>Object key order ignored</td><td><code>{a:1,b:2}</code> vs <code>{b:2,a:1}</code></td><td>Same hash — same cache entry</td></tr>
+        <tr><td><code>undefined</code> changes hash</td><td><code>['user', undefined]</code></td><td>Different from <code>['user']</code></td></tr>
+        <tr><td>First element = domain noun</td><td><code>['todos', ...]</code></td><td>Enables prefix-based invalidation</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">TodoList.tsx</span><span>Correct vs incorrect key design</span></div>
+      <pre><code><span class="cmt">// ✅ CORRECT — key includes all variables that affect the result</span>
+<span class="kw">function</span> <span class="fn">TodoList</span>({ filters }: { filters: <span class="type">TodoFilters</span> }) {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'todos'</span>, filters],   <span class="cmt">// filters object fully serialized</span>
+    queryFn: () =&gt; <span class="fn">fetchTodos</span>(filters),
+    staleTime: <span class="num">30_000</span>,
+  })
+}
+
+<span class="cmt">// ❌ WRONG — key never changes; all filter combos share one cache entry</span>
+<span class="kw">function</span> <span class="fn">TodoListBad</span>({ filters }: { filters: <span class="type">TodoFilters</span> }) {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'todos'</span>],   <span class="cmt">// ← missing filters!</span>
+    queryFn: () =&gt; <span class="fn">fetchTodos</span>(filters),
+  })
+}</code></pre>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Missing variables in key</strong> — all filter combos return same stale data. Fix: include every variable that affects the result.</li>
+        <li><strong>URL as first element</strong> — <code>['​/api/todos']</code> makes prefix invalidation awkward. Use domain nouns: <code>['todos']</code>.</li>
+        <li><strong><code>undefined</code> key slot</strong> when userId not loaded — creates a separate cache entry. Fix: use <code>enabled: !!userId</code>.</li>
+      </ul>
+    </div>
+
+    <h3>Best Practices</h3>
+    <ul class="bp-list">
+      <li>Always use a Query Key Factory file (<code>queryKeys.ts</code>) for apps with more than ~5 queries</li>
+      <li>First array element is always a stable string noun (the domain)</li>
+      <li>Include every variable that changes the server response — no exceptions</li>
+      <li>Use <code>enabled: false</code> rather than omitting variables to avoid <code>undefined</code> key slots</li>
+      <li>Never use non-serializable values in keys — convert Date to ISO string</li>
+    </ul>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build a <code>postKeys</code> factory with: <code>all</code>, <code>lists</code>, <code>list(filters)</code>, <code>details</code>, <code>detail(id)</code>. Then write a mutation that, on success, invalidates only the list queries (not detail queries) using <code>queryClient.invalidateQueries</code> with the lists key.</p>
+      <div class="hint">Hint: <code>postKeys.lists()</code> should return <code>['posts', 'list']</code> so invalidating it doesn't touch <code>['posts', 'detail', 5]</code>.</div>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>Array <strong>position</strong> matters; object <strong>key order</strong> does not</li>
+        <li>Include every variable that changes the API response in the key</li>
+        <li><code>undefined</code> in a key slot produces a distinct hash — guard with <code>enabled</code></li>
+        <li>Query Key Factories give you type-safe, consistent key management across a large codebase</li>
+        <li>Prefix-based invalidation only works if you design keys hierarchically from the start</li>
+      </ul>
+    </div>
+
+    <h3>Quiz</h3>
+    <div class="quiz-section">
+      <details><summary>Q1: Are <code>{ a: 1, b: 2 }</code> and <code>{ b: 2, a: 1 }</code> the same query key?</summary><div class="quiz-answer"><strong>Yes.</strong> React Query sorts object keys before hashing, so the order doesn't matter. However, array element order <em>does</em> matter — <code>['todos', 'done']</code> ≠ <code>['done', 'todos']</code>.</div></details>
+      <details><summary>Q2: What's the risk of <code>queryKey: ['user', userId]</code> when <code>userId</code> might be <code>undefined</code>?</summary><div class="quiz-answer">A separate cache entry is created for <code>['user', undefined]</code>, which is different from <code>['user', 123]</code>. This can cause an unexpected fetch or leave stale undefined-keyed data in the cache. Fix: use <code>enabled: !!userId</code> to block the query until userId is available.</div></details>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 3 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module3">
+    <div class="module-header">
+      <div class="module-tag">Module 3</div>
+      <h2>Stale vs Fresh Data</h2>
+      <p>What "stale" really means, why staleTime: 0 causes refetches on focus, and when to use staleTime: Infinity.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>"Stale" means React Query has data in the cache but suspects it might be outdated and wants to refetch in the background next time the query is triggered.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>The <code>stale</code> flag is a purely <strong>client-side</strong> concept. It's determined by comparing <code>Date.now()</code> with <code>query.state.dataUpdatedAt + staleTime</code>. The server never sends a "stale" signal.</p>
+      </div>
+    </div>
+
+    <h3>Internal Lifecycle</h3>
+    <pre class="ascii">t=0ms    fetch completes → data saved
+         dataUpdatedAt = now
+         status = 'success', isStale = false
+
+         ←── staleTime window ───────────────→
+
+t=60s    staleTime expires (e.g., 60_000ms)
+         isStale = true   ← flag flips locally, no server involved
+
+t=65s    user switches tabs and comes back
+         refetchOnWindowFocus fires
+         because isStale === true → background fetch starts
+         isFetching = true, old data still shown
+         fetch completes → data refreshed
+
+         ─────────────────────────────────────────
+
+         if staleTime: Infinity:
+         isStale NEVER becomes true
+         no background refetch ever fires
+         only manual invalidation can refresh data
+
+Freshness formula:
+isStale = Date.now() > (query.state.dataUpdatedAt + staleTime)</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Override Effect</th><th>Performance Impact</th></tr>
+        <tr><td><code>staleTime</code></td><td><code>number | Infinity</code></td><td><code>0</code></td><td>Extends the "fresh" window before background refetch triggers</td><td>Higher = fewer network requests</td></tr>
+        <tr><td><code>staleTime: 0</code></td><td>—</td><td>default</td><td>Every trigger (mount, focus, reconnect) causes a refetch</td><td>Maximum freshness, maximum requests</td></tr>
+        <tr><td><code>staleTime: Infinity</code></td><td>—</td><td>—</td><td>Data never stale; only manual invalidation triggers refetch</td><td>Zero background refetches</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">hooks.ts</span><span>Different staleTime for different data types</span></div>
+      <pre><code><span class="cmt">// User preferences — almost never change mid-session</span>
+<span class="kw">function</span> <span class="fn">useUserPreferences</span>(userId: <span class="type">string</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'preferences'</span>, userId],
+    queryFn: () =&gt; <span class="fn">fetchPreferences</span>(userId),
+    staleTime: <span class="num">10</span> * <span class="num">60</span> * <span class="num">1000</span>,   <span class="cmt">// 10 minutes — stays fresh whole session</span>
+    gcTime: <span class="num">30</span> * <span class="num">60</span> * <span class="num">1000</span>,      <span class="cmt">// 30 min in cache after unmount</span>
+  })
+}
+
+<span class="cmt">// Live order status — needs near real-time updates</span>
+<span class="kw">function</span> <span class="fn">useOrderStatus</span>(orderId: <span class="type">string</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'order'</span>, orderId, <span class="str">'status'</span>],
+    queryFn: () =&gt; <span class="fn">fetchOrderStatus</span>(orderId),
+    staleTime: <span class="num">0</span>,              <span class="cmt">// always stale → refetch on every trigger</span>
+    refetchInterval: <span class="num">10_000</span>,   <span class="cmt">// also poll every 10s</span>
+  })
+}</code></pre>
+    </div>
+
+    <h3>When to Use / When NOT To</h3>
+    <div class="use-grid">
+      <div class="use-card use">
+        <div class="label">Increase staleTime when…</div>
+        <ul>
+          <li>Data changes infrequently (config, plans, country lists)</li>
+          <li>Background refetches cause visible flicker</li>
+          <li>You want to reduce API load</li>
+          <li>Reference data that's only updated on deploy</li>
+        </ul>
+      </div>
+      <div class="use-card nouse">
+        <div class="label">Keep staleTime: 0 when…</div>
+        <ul>
+          <li>Data changes often and users expect the latest</li>
+          <li>Users actively mutate the data (todos, messages)</li>
+          <li>Correctness matters more than request frequency</li>
+          <li>Live inventory, notifications, prices</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-title">Common Mistake</div>
+      <p>Confusing <code>staleTime</code> with <code>gcTime</code>. <strong>Stale ≠ evicted.</strong> A stale query still has its data in cache — it just means the next trigger will background-refetch. Data is only evicted when <code>gcTime</code> expires after all observers unmount.</p>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>You have a "country list" query and a "user notifications" query. Set appropriate <code>staleTime</code> values for each. Then write a mutation for updating user settings that correctly invalidates the user-settings query but leaves the country list cache completely untouched.</p>
+      <div class="hint">Hint: Country list → <code>staleTime: Infinity</code>. Notifications → <code>staleTime: 0</code>. Invalidate with the specific settings key, not a broad prefix.</div>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>Stale is a <strong>client-side flag</strong> — the server never tells you if data is stale</li>
+        <li><code>staleTime: 0</code> (default) means data is stale the moment it arrives → every trigger refetches</li>
+        <li><code>staleTime: Infinity</code> disables all automatic refetching — only manual invalidation works</li>
+        <li>Stale does NOT mean evicted — data stays in cache until <code>gcTime</code> expires</li>
+        <li>Tuning <code>staleTime</code> per query type is one of the highest-value performance optimizations</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 4 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module4">
+    <div class="module-header">
+      <div class="module-tag">Module 4</div>
+      <h2>Background Refetching</h2>
+      <p>The four refetch triggers, isFetching vs isPending, and how to configure each trigger independently.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>Background refetching is when React Query silently fetches fresh data behind the scenes while still showing you the old data — no spinner, no blank screen.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>When a query is stale and a refetch trigger fires (window focus, reconnect, mount, interval), React Query starts a new fetch while keeping <code>data</code> populated and <code>isFetching: true</code>. The UI is never empty — users see old data until new data replaces it.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">User is on a tab → isStale: true (staleTime expired)
+User switches to another tab then comes back:
+
+  window "focus" event fires
+  React Query listener:
+    → query.isStale() === true?  YES
+    → trigger background fetch
+
+  During fetch:
+    data:         &lt;old cached value&gt;   ← still shown in UI
+    isFetching:   true
+    isRefetching: true
+
+  Fetch completes:
+    data:         &lt;new value&gt;
+    isFetching:   false
+    isRefetching: false
+
+─────────────────────────────────────────────────────
+Refetch Trigger Sources:
+
+1. refetchOnMount      → component mounts + query is stale
+2. refetchOnWindowFocus→ window regains focus + query is stale
+3. refetchOnReconnect  → internet reconnects + query is stale
+4. refetchInterval     → timer fires (ignores stale check)</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>refetchOnWindowFocus</code></td><td><code>boolean | 'always'</code></td><td><code>true</code></td><td><code>true</code>: only when stale; <code>'always'</code>: always regardless of staleTime</td></tr>
+        <tr><td><code>refetchOnReconnect</code></td><td><code>boolean | 'always'</code></td><td><code>true</code></td><td>Refetch when internet reconnects</td></tr>
+        <tr><td><code>refetchOnMount</code></td><td><code>boolean | 'always'</code></td><td><code>true</code></td><td>Refetch when component mounts and query is stale</td></tr>
+        <tr><td><code>refetchInterval</code></td><td><code>number | false</code></td><td><code>false</code></td><td>Polling interval in ms; <code>false</code> = no polling</td></tr>
+        <tr><td><code>refetchIntervalInBackground</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Continue polling when tab is hidden</td></tr>
+      </table>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-title">'always' vs true</div>
+      <p><code>true</code> = only refetch when stale. <code>'always'</code> = refetch even if fresh, overriding staleTime for that trigger. Use <code>'always'</code> sparingly — it can cause unnecessary requests.</p>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">MetricCard.tsx</span><span>Polling + background refetch configuration</span></div>
+      <pre><code><span class="cmt">// Live dashboard widget — poll every 15s, stop when tab is hidden</span>
+<span class="kw">function</span> <span class="fn">MetricCard</span>({ metricId }: { metricId: <span class="type">string</span> }) {
+  <span class="kw">const</span> { data, isFetching } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'metric'</span>, metricId],
+    queryFn: () =&gt; <span class="fn">fetchMetric</span>(metricId),
+    staleTime: <span class="num">10_000</span>,
+    refetchInterval: <span class="num">15_000</span>,
+    refetchIntervalInBackground: <span class="kw">false</span>,  <span class="cmt">// save resources on hidden tab</span>
+  })
+
+  <span class="kw">return</span> (
+    <span class="op">&lt;</span>div<span class="op">&gt;</span>
+      <span class="op">&lt;</span>span<span class="op">&gt;</span>{data?.value}<span class="op">&lt;</span>/span<span class="op">&gt;</span>
+      {isFetching &amp;&amp; <span class="op">&lt;</span>span<span class="op">&gt;</span>↻<span class="op">&lt;</span>/span<span class="op">&gt;</span>}  <span class="cmt">{/* subtle indicator, not a full spinner */}</span>
+    <span class="op">&lt;</span>/div<span class="op">&gt;</span>
+  )
+}
+
+<span class="cmt">// Form page — disable focus refetch to avoid disrupting the user</span>
+<span class="kw">function</span> <span class="fn">EditProfileForm</span>({ userId }: { userId: <span class="type">string</span> }) {
+  <span class="kw">const</span> { data } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'profile'</span>, userId],
+    queryFn: () =&gt; <span class="fn">fetchProfile</span>(userId),
+    refetchOnWindowFocus: <span class="kw">false</span>,  <span class="cmt">// don't reset form if user Alt+Tabs</span>
+  })
+}</code></pre>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Critical: isFetching vs isPending</div>
+      <ul>
+        <li><code>isPending</code> — no data at all (first load). Show a full loading skeleton.</li>
+        <li><code>isFetching</code> — has data but is background-refetching. Show a subtle indicator.</li>
+        <li>Never show a full loading skeleton during a background refetch — data is available and should be shown.</li>
+      </ul>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build a component that displays a server timestamp that background-refetches every 5 seconds. Add a subtle "↻ updating" text that appears only during the refetch (using <code>isFetching</code>). Also disable focus-based refetching so only the interval drives updates.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>Background refetching shows old data while fetching — <code>isFetching: true</code>, <code>isPending: false</code></li>
+        <li>Four triggers: mount, focus, reconnect, interval — all independently configurable</li>
+        <li><code>'always'</code> ignores staleTime for that trigger; <code>true</code> only refetches when stale</li>
+        <li><code>refetchIntervalInBackground: false</code> pauses polling on hidden tabs — always use this</li>
+        <li>The distinction between <code>isFetching</code> and <code>isPending</code> is critical for correct UX</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 5 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module5">
+    <div class="module-header">
+      <div class="module-tag">Module 5</div>
+      <h2>Garbage Collection</h2>
+      <p>gcTime countdown, inactive query survival, gcTime: 0 vs Infinity, and the v4 → v5 rename trap.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>Garbage collection is React Query's cleanup process — after you leave a page and no component is using a query anymore, React Query waits a bit, then removes it from memory.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>When the last observer for a query unmounts, React Query starts a <code>setTimeout</code> for <code>gcTime</code> ms. If no new observer subscribes before the timer expires, the <code>Query</code> entity is deleted from <code>QueryCache</code>. Any data inside is lost.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">Component A (observer 1) mounted
+Component B (observer 2) mounted
+  → Query is ACTIVE (2 observers)
+
+Component B unmounts
+  → Observer count: 1 — GC does NOT start
+
+Component A unmounts
+  → Observer count: 0 — GC timer starts
+  → setTimeout(gcTime) begins
+
+  ═══ Within gcTime window ═══
+  User navigates back → Component A mounts again
+  → New observer attaches → GC timer CLEARED
+  → Data still in cache → instant render ✓
+
+  ═══ After gcTime expires ═══
+  Query entity DELETED from QueryCache
+  → Next mount = cache miss = new network fetch
+
+─────────────────────────────────────────────────
+gcTime: 0         →  deleted the moment last observer unmounts
+gcTime: 300_000   →  default (5 min), survives brief navigation
+gcTime: Infinity  →  never deleted (session-scoped)</pre>
+
+    <div class="callout warn">
+      <div class="callout-title">v4 → v5 Migration Trap</div>
+      <p>This option was called <code>cacheTime</code> in v4. It is <code>gcTime</code> in v5. If you upgrade and forget to rename it, the option is <strong>silently ignored</strong> and defaults apply — no error, no warning.</p>
+    </div>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Override Effect</th></tr>
+        <tr><td><code>gcTime</code></td><td><code>number | Infinity</code></td><td><code>300_000</code> (5 min)</td><td>Time in ms from last observer unmount until data is purged</td></tr>
+        <tr><td><code>gcTime: 0</code></td><td>—</td><td>—</td><td>Data evicted immediately when component unmounts</td></tr>
+        <tr><td><code>gcTime: Infinity</code></td><td>—</td><td>—</td><td>Data lives for the entire browser session</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">hooks.ts</span><span>gcTime: 0 for sensitive data vs long gcTime for navigation</span></div>
+      <pre><code><span class="cmt">// Product detail — keep in cache 10 min for fast back navigation</span>
+<span class="kw">function</span> <span class="fn">useProduct</span>(id: <span class="type">number</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'product'</span>, id],
+    queryFn: () =&gt; <span class="fn">fetchProduct</span>(id),
+    staleTime: <span class="num">2</span> * <span class="num">60</span> * <span class="num">1000</span>,   <span class="cmt">// fresh for 2 min</span>
+    gcTime: <span class="num">10</span> * <span class="num">60</span> * <span class="num">1000</span>,    <span class="cmt">// stays in cache 10 min after unmount</span>
+  })
+}
+
+<span class="cmt">// Sensitive private data — purge immediately when component unmounts</span>
+<span class="kw">function</span> <span class="fn">usePrivateReport</span>(reportId: <span class="type">string</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'report'</span>, reportId],
+    queryFn: () =&gt; <span class="fn">fetchPrivateReport</span>(reportId),
+    gcTime: <span class="num">0</span>,  <span class="cmt">// never linger in memory after unmount</span>
+  })
+}</code></pre>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Still writing <code>cacheTime</code></strong> — silently ignored in v5. Rename to <code>gcTime</code>.</li>
+        <li><strong>Thinking stale = GC'd</strong> — stale data is still in cache. Stale just means background refetch eligible.</li>
+        <li><strong><code>gcTime: 0</code> on public data</strong> — every navigation is a full reload. Only do this for sensitive data.</li>
+        <li><strong><code>gcTime: Infinity</code> everywhere</strong> — memory grows unboundedly in long sessions. Use selectively.</li>
+      </ul>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build two hooks: <code>usePublicData</code> with a 10-minute <code>gcTime</code>, and <code>usePrivateData</code> with <code>gcTime: 0</code>. Mount and unmount each in a test component. Use React Query DevTools to watch the cache entry disappear at different times after unmounting.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>GC countdown starts only when the <strong>last</strong> observer unmounts</li>
+        <li>Default <code>gcTime: 5 min</code> — data survives brief navigation and tab switching</li>
+        <li><code>gcTime: 0</code> purges data the instant the last component unmounts — use for sensitive data</li>
+        <li><code>gcTime: Infinity</code> keeps data for the entire session — use selectively</li>
+        <li><code>cacheTime</code> (v4) → <code>gcTime</code> (v5): always update when migrating</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 6 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module6">
+    <div class="module-header">
+      <div class="module-tag">Module 6</div>
+      <h2>Retry Behavior</h2>
+      <p>retry, retryDelay, exponential backoff, and conditional retry for 4xx vs 5xx errors.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>When a request fails, React Query automatically tries again a few times before giving up and showing you the error.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>React Query wraps <code>queryFn</code> in a retry loop. After each failure, it waits <code>retryDelay</code> ms before the next attempt. After <code>retry</code> total failures, it sets <code>status: 'error'</code> and surfaces the error to the component.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">Attempt 1 → fails
+  → wait retryDelay(0) = 1000ms
+
+Attempt 2 → fails
+  → wait retryDelay(1) = 2000ms
+
+Attempt 3 → fails
+  → wait retryDelay(2) = 4000ms
+
+Attempt 4 (retry=3) → fails
+  → status: 'error' — error surfaces to component
+
+Default exponential backoff:
+  Math.min(1000 * 2 ** failureCount, 30_000)
+  attempt 0: 1000ms
+  attempt 1: 2000ms
+  attempt 2: 4000ms
+  attempt 3: 8000ms (capped at 30_000ms)</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>retry</code></td><td><code>number | boolean | (count, error) =&gt; boolean</code></td><td><code>3</code></td><td>Number of retries; <code>false</code> = no retry; function for conditional retry</td></tr>
+        <tr><td><code>retryDelay</code></td><td><code>number | (attempt) =&gt; number</code></td><td>exponential backoff</td><td>Fixed ms or function returning ms to wait before next retry</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">useOrders.ts</span><span>Conditional retry — 4xx never retries, 5xx retries up to 3 times</span></div>
+      <pre><code><span class="kw">interface</span> <span class="type">APIError</span> {
+  status: <span class="type">number</span>
+  message: <span class="type">string</span>
+}
+
+<span class="kw">function</span> <span class="fn">useOrders</span>() {
+  <span class="kw">return</span> <span class="fn">useQuery</span>&lt;<span class="type">Order</span>[], <span class="type">APIError</span>&gt;({
+    queryKey: [<span class="str">'orders'</span>],
+    queryFn: <span class="kw">async</span> () =&gt; {
+      <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">'/api/orders'</span>)
+      <span class="kw">if</span> (!res.ok) {
+        <span class="kw">const</span> err: <span class="type">APIError</span> = <span class="kw">await</span> res.<span class="fn">json</span>()
+        <span class="kw">throw</span> err   <span class="cmt">// must throw — React Query won't retry if you don't throw</span>
+      }
+      <span class="kw">return</span> res.<span class="fn">json</span>()
+    },
+    retry: (failureCount, error) =&gt; {
+      <span class="cmt">// Never retry 4xx — the request is structurally wrong</span>
+      <span class="kw">if</span> (error.status &gt;= <span class="num">400</span> &amp;&amp; error.status &lt; <span class="num">500</span>) <span class="kw">return false</span>
+      <span class="cmt">// Retry up to 3 times for 5xx server errors</span>
+      <span class="kw">return</span> failureCount &lt; <span class="num">3</span>
+    },
+    retryDelay: (attempt) =&gt; <span class="type">Math</span>.<span class="fn">min</span>(<span class="num">1000</span> * <span class="num">2</span> ** attempt, <span class="num">10_000</span>),
+  })
+}</code></pre>
+    </div>
+
+    <div class="use-grid">
+      <div class="use-card use">
+        <div class="label">Always retry</div>
+        <ul>
+          <li>502, 503, 504 — server temporarily unavailable</li>
+          <li>Network timeouts — transient connection loss</li>
+          <li>429 with Retry-After header (add custom delay)</li>
+        </ul>
+      </div>
+      <div class="use-card nouse">
+        <div class="label">Never retry</div>
+        <ul>
+          <li>401 — unauthorized (redirect to login instead)</li>
+          <li>403 — forbidden (user lacks permission)</li>
+          <li>400 — bad request (malformed, won't fix on retry)</li>
+          <li>Non-idempotent mutations (payments, order creation)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-title">Testing Tip</div>
+      <p>Set <code>retry: false</code> in test environments. Default retry causes tests to wait 1s+2s+4s = 7 seconds before surfacing an error. With <code>retry: false</code>, errors are immediate and tests stay fast.</p>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Write a <code>useUserData</code> hook that retries only on 5xx errors, with a flat 1-second delay (no exponential backoff), and a maximum of 2 retries. Add a <code>console.log</code> inside <code>retryDelay</code> to confirm retry timing.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>Default: 3 retries with exponential backoff (1s → 2s → 4s… capped at 30s)</li>
+        <li>The <code>retry</code> function receives <code>(failureCount, error)</code> — use error status to conditionally retry</li>
+        <li>Never retry 4xx (client errors); always consider retrying 5xx (server errors)</li>
+        <li>In test environments: set <code>retry: false</code> to prevent slow, unpredictable test behavior</li>
+        <li>You must <code>throw</code> from <code>queryFn</code> for retry logic to engage</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 7 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module7">
+    <div class="module-header">
+      <div class="module-tag">Module 7</div>
+      <h2>Network Handling</h2>
+      <p>fetchStatus: 'paused', networkMode options, and graceful offline behavior.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>React Query knows when you're offline and pauses queries instead of failing them — then automatically resumes when you reconnect.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>React Query tracks network status via <code>Navigator.onLine</code> and <code>online</code>/<code>offline</code> window events. When offline, queries enter <code>fetchStatus: 'paused'</code>. Upon reconnect, paused queries automatically resume. The <code>status</code> axis and <code>fetchStatus</code> axis are independent.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">networkMode: 'online' (default)
+
+  User goes offline:
+    navigator.onLine = false
+    fetch starts → network unavailable
+    fetchStatus: 'paused'
+    status stays as previous (success/pending)
+    query does NOT retry, does NOT fail
+
+  User reconnects:
+    window 'online' event fires
+    React Query listener triggers
+    Paused queries RESUME (refetch fires)
+    fetchStatus: 'fetching' → 'idle'
+    data updated
+
+─────────────────────────────────────────────────────
+fetchStatus values:
+  'fetching'  → active network request in flight
+  'paused'    → wants to fetch but offline (waiting for reconnect)
+  'idle'      → no active fetch
+
+status × fetchStatus matrix:
+  status: 'success',  fetchStatus: 'idle'     → normal state with data
+  status: 'success',  fetchStatus: 'fetching' → background refetch
+  status: 'success',  fetchStatus: 'paused'   → has data, offline, wants to refresh
+  status: 'pending',  fetchStatus: 'paused'   → first load, offline, waiting</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>networkMode</th><th>Behavior</th><th>Use Case</th></tr>
+        <tr><td><code>'online'</code></td><td>Pauses when offline, resumes on reconnect</td><td>Default — standard browser apps</td></tr>
+        <tr><td><code>'always'</code></td><td>Always attempts fetch, ignores network status</td><td>Node.js, Electron (navigator.onLine unreliable)</td></tr>
+        <tr><td><code>'offlineFirst'</code></td><td>Attempts first, pauses only if fetch fails offline</td><td>Service Worker / local cache setups</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">NetworkAwareData.tsx</span><span>Handling all three states: loading, offline, syncing</span></div>
+      <pre><code><span class="kw">function</span> <span class="fn">NetworkAwareData</span>() {
+  <span class="kw">const</span> { data, fetchStatus, status } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'live-feed'</span>],
+    queryFn: fetchLiveFeed,
+    networkMode: <span class="str">'online'</span>,  <span class="cmt">// default — pauses gracefully offline</span>
+  })
+
+  <span class="cmt">// Check offline BEFORE checking status (has higher UX priority)</span>
+  <span class="kw">if</span> (fetchStatus === <span class="str">'paused'</span>) {
+    <span class="kw">return</span> <span class="op">&lt;</span>p<span class="op">&gt;</span>You're offline. Will sync when reconnected.<span class="op">&lt;</span>/p<span class="op">&gt;</span>
+  }
+
+  <span class="kw">if</span> (status === <span class="str">'pending'</span>) {
+    <span class="kw">return</span> <span class="op">&lt;</span>p<span class="op">&gt;</span>Loading...<span class="op">&lt;</span>/p<span class="op">&gt;</span>
+  }
+
+  <span class="kw">return</span> (
+    <span class="op">&lt;</span>div<span class="op">&gt;</span>
+      {fetchStatus === <span class="str">'fetching'</span> &amp;&amp; <span class="op">&lt;</span>span<span class="op">&gt;</span>Syncing...<span class="op">&lt;</span>/span<span class="op">&gt;</span>}
+      <span class="op">&lt;</span><span class="type">FeedList</span> items={data} <span class="op">/&gt;</span>
+    <span class="op">&lt;</span>/div<span class="op">&gt;</span>
+  )
+}</code></pre>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Confusing <code>fetchStatus: 'paused'</code> with an error</strong> — it's not an error, it's offline. Show an offline message, not an error page.</li>
+        <li><strong>Setting <code>networkMode: 'always'</code> in browser</strong> — errors surface immediately instead of pausing gracefully offline.</li>
+        <li><strong>Not handling <code>'paused'</code> in UI</strong> — user sees an infinite spinner when offline. Add the <code>fetchStatus === 'paused'</code> branch.</li>
+      </ul>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build a component that shows three distinct states: "Loading" (first load, no data), "Offline — showing cached data" (has data but paused), and "Syncing" (has data and actively refetching). Use <code>status</code> and <code>fetchStatus</code> to distinguish all three cases correctly.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li><code>fetchStatus: 'paused'</code> = query wants to fetch but network is unavailable</li>
+        <li>Default <code>networkMode: 'online'</code> pauses gracefully — don't change it in browser apps</li>
+        <li><code>status</code> and <code>fetchStatus</code> are two independent axes — a query can be <code>success</code> + <code>paused</code></li>
+        <li>Reconnection automatically resumes paused queries</li>
+        <li>Always handle <code>'paused'</code> in UI for apps where offline usage is possible</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 8 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module8">
+    <div class="module-header">
+      <div class="module-tag">Module 8</div>
+      <h2>Query Cancellation</h2>
+      <p>AbortSignal from QueryFunctionContext, passing to fetch/axios, and what happens on unmount.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>Query cancellation lets React Query abort an in-flight network request when the component unmounts — so you don't process a response for a component that's already gone.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p><code>QueryFunctionContext</code> provides an <code>AbortSignal</code>. You pass this signal to <code>fetch</code> or <code>axios</code>. When React Query decides to cancel, it calls <code>signal.abort()</code>. The underlying request is terminated at the browser level. <code>AbortError</code> is silently swallowed by React Query.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">Component mounts:
+  useQuery() called
+  React Query creates AbortController internally
+  queryFn({ signal: controller.signal }) called
+
+  ─── Happy path ──────────────────────────────────
+  Fetch completes normally
+  signal never aborted
+  data updates, component re-renders
+
+  ─── Cancellation path ───────────────────────────
+  Component unmounts (or queryKey changes):
+    React Query calls: abortController.abort()
+    signal.aborted = true
+
+  fetch() internally listens to signal:
+    → Abort event fires
+    → Browser cancels TCP connection
+    → fetch() promise rejects with AbortError
+
+  React Query catches AbortError:
+    → Does NOT set status: 'error'
+    → Silently swallows the cancellation
+    → No UI update (component is already gone)</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>QueryFunctionContext property</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>queryKey</code></td><td><code>QueryKey</code></td><td>The full query key for this query</td></tr>
+        <tr><td><code>signal</code></td><td><code>AbortSignal</code></td><td>Pass to <code>fetch</code> or <code>axios</code> to enable cancellation</td></tr>
+        <tr><td><code>pageParam</code></td><td><code>unknown</code></td><td>For <code>useInfiniteQuery</code> — current page parameter</td></tr>
+        <tr><td><code>meta</code></td><td><code>Record&lt;string, unknown&gt;</code></td><td>Metadata passed via <code>useQuery({ meta: {...} })</code></td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">useSearch.tsx</span><span>Search-as-you-type with cancellation</span></div>
+      <pre><code><span class="kw">function</span> <span class="fn">useUserDetails</span>(userId: <span class="type">number</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'user'</span>, userId],
+    queryFn: <span class="kw">async</span> ({ signal }) =&gt; {   <span class="cmt">// signal from QueryFunctionContext</span>
+      <span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/api/users/</span>${userId}<span class="str">`</span>, {
+        signal,  <span class="cmt">// critical: pass signal to fetch</span>
+      })
+      <span class="kw">if</span> (!response.ok) <span class="kw">throw new</span> <span class="type">Error</span>(<span class="str">`HTTP </span>${response.status}<span class="str">`</span>)
+      <span class="kw">return</span> response.<span class="fn">json</span>() <span class="kw">as</span> <span class="type">Promise</span>&lt;<span class="type">User</span>&gt;
+    },
+  })
+}
+
+<span class="cmt">// Search-as-you-type — each new query key cancels the previous request</span>
+<span class="kw">function</span> <span class="fn">useSearch</span>(query: <span class="type">string</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'search'</span>, query],
+    queryFn: <span class="kw">async</span> ({ signal }) =&gt; {
+      <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/api/search?q=</span>${query}<span class="str">`</span>, { signal })
+      <span class="kw">return</span> res.<span class="fn">json</span>()
+    },
+    enabled: query.length &gt; <span class="num">2</span>,
+    staleTime: <span class="num">30_000</span>,
+  })
+}
+
+<span class="cmt">// With axios (accepts the same AbortSignal since v0.22)</span>
+<span class="kw">const</span> queryFn = <span class="kw">async</span> ({ signal }: <span class="type">QueryFunctionContext</span>) =&gt; {
+  <span class="kw">const</span> { data } = <span class="kw">await</span> axios.<span class="fn">get</span>(<span class="str">'/api/data'</span>, { signal })
+  <span class="kw">return</span> data
+}</code></pre>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Not passing <code>signal</code> to <code>fetch</code></strong> — requests complete even after unmount. Always include <code>{ signal }</code>.</li>
+        <li><strong>Catching <code>AbortError</code> yourself</strong> — if you catch it, React Query can't handle it. Let it propagate.</li>
+        <li><strong>Cancelling mutations</strong> — the server may have already executed the operation. Never cancel mutations.</li>
+      </ul>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build a search component with a text input. Each character change fires a new query (<code>queryKey: ['search', term]</code>). Open the DevTools Network tab and type quickly — you should see requests with "(cancelled)" status for all but the last character typed.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>React Query provides an <code>AbortSignal</code> via <code>QueryFunctionContext</code> — always pass it to <code>fetch</code>/<code>axios</code></li>
+        <li>When cancelled, the promise rejects with <code>AbortError</code> — React Query silently handles this, no error state</li>
+        <li>Cancellation fires when: component unmounts, queryKey changes, or <code>queryClient.cancelQueries()</code> is called</li>
+        <li>Never cancel mutations — server-side effects may have already occurred</li>
+        <li>This is a zero-cost best practice — if the component never unmounts early, the signal is never triggered</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 9 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module9">
+    <div class="module-header">
+      <div class="module-tag">Module 9</div>
+      <h2>Polling</h2>
+      <p>refetchInterval, refetchIntervalInBackground, dynamic interval function, and stopping on terminal state.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>Polling means React Query automatically re-fetches data on a timer — like setting an alarm to check for new data every N seconds.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p><code>refetchInterval</code> sets a <code>setInterval</code> on the query. Every tick triggers the same refetch lifecycle as any other trigger. The interval clears when the component unmounts or when the function form returns <code>false</code>.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">refetchInterval: 10_000
+
+Component mounts
+  → setInterval(10s) set internally
+
+  t=0s   initial fetch fires
+  t=10s  interval tick → isFetching: true → fetch → isFetching: false
+  t=20s  interval tick → isFetching: true → fetch → isFetching: false
+
+  Tab hidden (document.visibilityState === 'hidden'):
+    refetchIntervalInBackground: false → interval PAUSED
+    refetchIntervalInBackground: true  → interval CONTINUES
+
+  Component unmounts:
+    setInterval CLEARED → polling STOPS
+
+  Function form:
+    refetchInterval: (query) =&gt; {
+      if (query.state.data?.status === 'done') return false   ← STOP
+      return 5_000                                            ← CONTINUE
+    }</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Option</th><th>Type</th><th>Default</th><th>Effect</th></tr>
+        <tr><td><code>refetchInterval</code></td><td><code>number | false | (query) =&gt; number | false</code></td><td><code>false</code></td><td>Polling interval in ms; <code>false</code> = disabled; function for dynamic control</td></tr>
+        <tr><td><code>refetchIntervalInBackground</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Continue polling when browser tab is hidden</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">useBuildStatus.ts</span><span>Self-stopping poll based on data value</span></div>
+      <pre><code><span class="kw">type</span> <span class="type">BuildStatus</span> = <span class="str">'queued'</span> | <span class="str">'running'</span> | <span class="str">'completed'</span> | <span class="str">'failed'</span>
+
+<span class="kw">interface</span> <span class="type">Build</span> {
+  id: <span class="type">string</span>
+  status: <span class="type">BuildStatus</span>
+  logs: <span class="type">string</span>[]
+}
+
+<span class="kw">function</span> <span class="fn">useBuildStatus</span>(buildId: <span class="type">string</span>) {
+  <span class="kw">return</span> <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'build'</span>, buildId],
+    queryFn: <span class="kw">async</span> ({ signal }): <span class="type">Promise</span>&lt;<span class="type">Build</span>&gt; =&gt; {
+      <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/api/builds/</span>${buildId}<span class="str">`</span>, { signal })
+      <span class="kw">if</span> (!res.ok) <span class="kw">throw new</span> <span class="type">Error</span>(<span class="str">'Failed to fetch build'</span>)
+      <span class="kw">return</span> res.<span class="fn">json</span>()
+    },
+    <span class="cmt">// Poll every 3s while in-progress; automatically stop when done</span>
+    refetchInterval: (query) =&gt; {
+      <span class="kw">const</span> status = query.state.data?.status
+      <span class="kw">if</span> (status === <span class="str">'completed'</span> || status === <span class="str">'failed'</span>) <span class="kw">return false</span>
+      <span class="kw">return</span> <span class="num">3_000</span>
+    },
+    refetchIntervalInBackground: <span class="kw">false</span>,  <span class="cmt">// pause on hidden tab</span>
+    staleTime: <span class="num">0</span>,
+  })
+}
+
+<span class="kw">function</span> <span class="fn">BuildMonitor</span>({ buildId }: { buildId: <span class="type">string</span> }) {
+  <span class="kw">const</span> { data, isFetching } = <span class="fn">useBuildStatus</span>(buildId)
+
+  <span class="kw">return</span> (
+    <span class="op">&lt;</span>div<span class="op">&gt;</span>
+      <span class="op">&lt;</span>p<span class="op">&gt;</span>Status: {data?.status} {isFetching &amp;&amp; <span class="str">'(checking...)'</span>}<span class="op">&lt;</span>/p<span class="op">&gt;</span>
+    <span class="op">&lt;</span>/div<span class="op">&gt;</span>
+  )
+}</code></pre>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Fixed interval that never stops</strong> — polls indefinitely even on terminal states, wasting API quota. Use the function form to return <code>false</code> when done.</li>
+        <li><strong>Not setting <code>refetchIntervalInBackground: false</code></strong> — continues polling on hidden tabs. Always set to <code>false</code> unless truly needed.</li>
+        <li><strong>Polling at &lt; 1s intervals</strong> — high server load. Use WebSocket/SSE for sub-second updates.</li>
+      </ul>
+    </div>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build a deployment status component that polls <code>/api/deploy/:id</code> every 5 seconds while status is <code>'in-progress'</code> and stops polling when status is <code>'success'</code> or <code>'failed'</code>. Display current status and show a subtle "syncing" indicator during each poll.</p>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li><code>refetchInterval</code> fires on a <code>setInterval</code> timer — independent of stale state</li>
+        <li>Use the function form <code>(query) =&gt; number | false</code> to stop polling based on data content</li>
+        <li><code>refetchIntervalInBackground: false</code> is a best practice — always use it</li>
+        <li><code>refetchInterval</code> and <code>refetchOnWindowFocus</code> are independent — they can stack on tab focus</li>
+        <li>Polling is a pragmatic alternative to WebSocket; use WebSocket when frequency exceeds ~1 request/second</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODULE 10 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="module" id="module10">
+    <div class="module-header">
+      <div class="module-tag">Module 10</div>
+      <h2>Optimistic Updates</h2>
+      <p>onMutate → snapshot → setQueryData → rollback on error → onSettled invalidation.</p>
+    </div>
+
+    <h3>Definition</h3>
+    <div class="def-block">
+      <div class="def-card simple">
+        <div class="label">Simple</div>
+        <p>Optimistic updates means instantly showing the user what their change will look like, before the server confirms it — then rolling back if the server says no.</p>
+      </div>
+      <div class="def-card technical">
+        <div class="label">Technical</div>
+        <p>When a mutation fires, <code>onMutate</code> runs synchronously before the network request. You use <code>setQueryData</code> to immediately update the cache as if the mutation succeeded. If the server returns an error, <code>onError</code> restores the snapshot. <code>onSettled</code> always invalidates to sync with server truth.</p>
+      </div>
+    </div>
+
+    <h3>How It Works Internally</h3>
+    <pre class="ascii">User clicks "Like"
+  ↓
+  onMutate runs SYNCHRONOUSLY (before network):
+    1. cancelQueries(['posts'])   ← stop in-flight refetch from overwriting
+    2. snapshot = getQueryData()  ← capture current state
+    3. setQueryData() → UI updates INSTANTLY
+    4. return { snapshot }        ← context for rollback
+  ↓
+  Network request starts...
+  ↓
+  [SUCCESS path]:                 [ERROR path]:
+    onSuccess fires                 onError fires
+    ↓                               ↓
+    onSettled fires                 setQueryData(snapshot) ← ROLLBACK
+    → invalidateQueries             ↓
+    → fresh fetch from server       onSettled fires
+                                    → invalidateQueries
+                                    → fresh fetch from server
+
+Why onSettled, not onSuccess?
+  onSettled runs on BOTH success AND error
+  If onSuccess throws unexpectedly, invalidation still fires
+  This guarantees the UI always syncs with server truth</pre>
+
+    <h3>Syntax Explanation</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Callback</th><th>When</th><th>Receives</th><th>Purpose</th></tr>
+        <tr><td><code>onMutate(variables)</code></td><td>Before network request</td><td>mutation variables</td><td>Snapshot + optimistic update + return context</td></tr>
+        <tr><td><code>onError(error, variables, context)</code></td><td>Mutation failed</td><td>context from <code>onMutate</code></td><td>Rollback using snapshot in context</td></tr>
+        <tr><td><code>onSuccess(data, variables, context)</code></td><td>Mutation succeeded</td><td>context from <code>onMutate</code></td><td>Optional extra work on success</td></tr>
+        <tr><td><code>onSettled(data, error, variables, context)</code></td><td>Always (success OR error)</td><td>context from <code>onMutate</code></td><td>Final invalidation — always runs</td></tr>
+      </table>
+    </div>
+
+    <h3>Practical Code Example</h3>
+    <div class="code-wrap">
+      <div class="code-header"><span class="filename">useTodoToggle.ts</span><span>Full optimistic update with TypeScript-typed context</span></div>
+      <pre><code><span class="kw">interface</span> <span class="type">Todo</span> {
+  id: <span class="type">number</span>
+  text: <span class="type">string</span>
+  completed: <span class="type">boolean</span>
+}
+
+<span class="kw">function</span> <span class="fn">useTodoToggle</span>() {
+  <span class="kw">const</span> queryClient = <span class="fn">useQueryClient</span>()
+
+  <span class="kw">return</span> <span class="fn">useMutation</span>&lt;<span class="type">void</span>, <span class="type">Error</span>, <span class="type">number</span>, { previousTodos: <span class="type">Todo</span>[] | <span class="kw">undefined</span> }&gt;({
+    mutationFn: (todoId) =&gt;
+      <span class="fn">fetch</span>(<span class="str">`/api/todos/</span>${todoId}<span class="str">/toggle`</span>, { method: <span class="str">'PATCH'</span> }).<span class="fn">then</span>(r =&gt; r.<span class="fn">json</span>()),
+
+    onMutate: <span class="kw">async</span> (todoId) =&gt; {
+      <span class="cmt">// Step 1: Cancel any outgoing refetches (prevent race condition)</span>
+      <span class="kw">await</span> queryClient.<span class="fn">cancelQueries</span>({ queryKey: [<span class="str">'todos'</span>] })
+
+      <span class="cmt">// Step 2: Snapshot the previous value</span>
+      <span class="kw">const</span> previousTodos = queryClient.<span class="fn">getQueryData</span>&lt;<span class="type">Todo</span>[]&gt;([<span class="str">'todos'</span>])
+
+      <span class="cmt">// Step 3: Optimistically update the cache — UI re-renders instantly</span>
+      queryClient.<span class="fn">setQueryData</span>&lt;<span class="type">Todo</span>[]&gt;([<span class="str">'todos'</span>], (old = []) =&gt;
+        old.<span class="fn">map</span>(todo =&gt;
+          todo.id === todoId
+            ? { ...todo, completed: !todo.completed }
+            : todo
+        )
+      )
+
+      <span class="cmt">// Step 4: Return context with snapshot for potential rollback</span>
+      <span class="kw">return</span> { previousTodos }
+    },
+
+    onError: (err, todoId, context) =&gt; {
+      <span class="cmt">// Step 5a: Roll back to the snapshot on failure</span>
+      <span class="kw">if</span> (context?.previousTodos) {
+        queryClient.<span class="fn">setQueryData</span>([<span class="str">'todos'</span>], context.previousTodos)
+      }
+    },
+
+    onSettled: () =&gt; {
+      <span class="cmt">// Step 6: Always sync with server — runs on both success AND error</span>
+      queryClient.<span class="fn">invalidateQueries</span>({ queryKey: [<span class="str">'todos'</span>] })
+    },
+  })
+}</code></pre>
+    </div>
+
+    <h3>When to Use / When NOT To</h3>
+    <div class="use-grid">
+      <div class="use-card use">
+        <div class="label">Use optimistic updates for…</div>
+        <ul>
+          <li>Like / bookmark / follow buttons</li>
+          <li>Todo completion toggles</li>
+          <li>Drag-and-drop reordering</li>
+          <li>Form auto-save with instant feedback</li>
+          <li>Shopping cart add/remove</li>
+        </ul>
+      </div>
+      <div class="use-card nouse">
+        <div class="label">Avoid optimistic updates for…</div>
+        <ul>
+          <li>Payment / financial operations</li>
+          <li>Destructive deletes (confusing rollback)</li>
+          <li>Operations where server response changes the entity's ID</li>
+          <li>Complex side effects that are hard to predict client-side</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Real-World Example</h3>
+    <div class="rw-box">
+      <div class="rw-label">Scenario — Twitter-Like "Like" Button</div>
+      <p>User taps Like. <code>onMutate</code> increments the like count immediately and changes button color — instant response. Network request goes to server. If server fails (rate limit, network error), <code>onError</code> decrements the count and resets the color. <code>onSettled</code> refetches the post to ensure the final count is accurate.</p>
+    </div>
+
+    <div class="callout mistake">
+      <div class="callout-title">Common Mistakes</div>
+      <ul>
+        <li><strong>Not calling <code>cancelQueries</code> in <code>onMutate</code></strong> — background refetch overwrites optimistic state mid-flight. Always <code>await cancelQueries</code> first.</li>
+        <li><strong>Using <code>onSuccess</code> for invalidation</strong> — if <code>onSuccess</code> throws, invalidation never fires. Move it to <code>onSettled</code>.</li>
+        <li><strong>Not returning snapshot from <code>onMutate</code></strong> — <code>context</code> is <code>undefined</code> in <code>onError</code>, can't roll back.</li>
+        <li><strong>Mutating the cache object directly</strong> — breaks structural sharing. Always use the <code>(old) =&gt; newValue</code> functional update form in <code>setQueryData</code>.</li>
+      </ul>
+    </div>
+
+    <h3>Best Practices</h3>
+    <ul class="bp-list">
+      <li>The pattern is always: <code>cancelQueries</code> → <code>getQueryData</code> → <code>setQueryData</code> → <code>return snapshot</code></li>
+      <li>Always use <code>onSettled</code> for invalidation, not <code>onSuccess</code></li>
+      <li>TypeScript-type your context: <code>useMutation&lt;TData, TError, TVariables, TContext&gt;()</code></li>
+      <li>For multiple queries needing rollback: snapshot all of them, roll back all in <code>onError</code></li>
+      <li>Test rollback explicitly: mock your server to return 500 and verify UI reverts</li>
+    </ul>
+
+    <div class="challenge">
+      <div class="challenge-title">Practice Challenge</div>
+      <p>Build a "follow user" button. When clicked: instantly show "Following" and increment follower count (optimistic). If the server returns an error, roll back both the button state and the count. Use <code>onSettled</code> to invalidate and refetch the final confirmed state.</p>
+      <div class="hint">Hint: Snapshot both the profile query and the followers count query in <code>onMutate</code>. Roll back both in <code>onError</code>. Invalidate both in <code>onSettled</code>.</div>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaways-title">Key Takeaways</div>
+      <ul>
+        <li>Three-step <code>onMutate</code> pattern: <code>cancelQueries</code> → <code>getQueryData</code> (snapshot) → <code>setQueryData</code> (optimistic)</li>
+        <li>Return the snapshot from <code>onMutate</code> so <code>onError</code> can roll back</li>
+        <li>Use <code>onSettled</code> (not <code>onSuccess</code>) for final invalidation — it always runs</li>
+        <li><code>cancelQueries</code> is not optional — skipping it causes race conditions where refetch overwrites your optimistic state</li>
+        <li>Don't use optimistic updates for irreversible or high-stakes operations</li>
+      </ul>
+    </div>
+
+    <h3>Quiz</h3>
+    <div class="quiz-section">
+      <details><summary>Q1: Why do you need to <code>await cancelQueries</code> in <code>onMutate</code>?</summary><div class="quiz-answer">Without it, there might be an in-flight background refetch that will complete and overwrite your optimistic update. By awaiting <code>cancelQueries</code>, you abort any active fetches for that key before applying the optimistic state, so no race condition can occur.</div></details>
+      <details><summary>Q2: Why use <code>onSettled</code> for invalidation instead of <code>onSuccess</code>?</summary><div class="quiz-answer"><code>onSuccess</code> only fires when the mutation succeeds. If you put invalidation there and <code>onSuccess</code> itself throws, the invalidation never runs. <code>onSettled</code> fires on both success AND error, guaranteeing that the final server-confirmed state is always fetched regardless of what happened.</div></details>
+      <details><summary>Q3: What happens if you mutate the cache object directly instead of using the functional update form?</summary><div class="quiz-answer">React Query uses structural sharing — it keeps references to unchanged parts of the previous data. If you mutate the object directly (e.g., <code>old.completed = true</code>), you corrupt the previous reference that structural sharing relies on, breaking memoization, <code>React.memo</code>, and potentially causing stale closures. Always use the functional form: <code>(old) =&gt; ({ ...old, completed: true })</code>.</div></details>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MASTER CHECKLIST -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="section-divider"></div>
+  <section id="checklist">
+    <h2>Phase 3 — Master Checklist</h2>
+    <p>Check off each concept as you feel confident with it:</p>
+    <div class="checklist">
+      <label><input type="checkbox"> <code>QueryCache</code> and <code>MutationCache</code> are the source of truth</label>
+      <label><input type="checkbox"> Observer pattern: one Query entity, many subscribers</label>
+      <label><input type="checkbox"> Deduplication: same key = same entity = one request</label>
+      <label><input type="checkbox"> Structural sharing keeps unchanged references stable</label>
+      <label><input type="checkbox"> Array position in keys matters; object key order does not</label>
+      <label><input type="checkbox"> <code>undefined</code> in a key slot creates a distinct hash</label>
+      <label><input type="checkbox"> Query Key Factory pattern for large-scale apps</label>
+      <label><input type="checkbox"> Stale = client-side flag, not from server</label>
+      <label><input type="checkbox"> <code>staleTime: Infinity</code> disables all automatic refetching</label>
+      <label><input type="checkbox"> Stale ≠ evicted — data survives until gcTime expires</label>
+      <label><input type="checkbox"> Four background refetch triggers: mount, focus, reconnect, interval</label>
+      <label><input type="checkbox"> <code>isFetching</code> vs <code>isPending</code> — critical UX distinction</label>
+      <label><input type="checkbox"> GC timer starts only when the LAST observer unmounts</label>
+      <label><input type="checkbox"> <code>gcTime: 0</code> purges immediately; <code>gcTime: Infinity</code> keeps for session</label>
+      <label><input type="checkbox"> <code>cacheTime</code> (v4) → <code>gcTime</code> (v5)</label>
+      <label><input type="checkbox"> Conditional retry: never retry 4xx, do retry 5xx</label>
+      <label><input type="checkbox"> <code>fetchStatus: 'paused'</code> = offline but wants to fetch</label>
+      <label><input type="checkbox"> <code>status</code> and <code>fetchStatus</code> are two independent axes</label>
+      <label><input type="checkbox"> <code>networkMode: 'online'</code> is the correct default for browsers</label>
+      <label><input type="checkbox"> AbortSignal must be passed to <code>fetch</code>/<code>axios</code> in <code>queryFn</code></label>
+      <label><input type="checkbox"> Function form of <code>refetchInterval</code> can self-stop polling</label>
+      <label><input type="checkbox"> <code>refetchIntervalInBackground: false</code> pauses polling on hidden tabs</label>
+      <label><input type="checkbox"> Optimistic update: cancelQueries → snapshot → setQueryData → return context</label>
+      <label><input type="checkbox"> <code>onSettled</code> (not <code>onSuccess</code>) is the right place for invalidation</label>
+    </div>
+  </section>
+
+  <!-- NEXT TOPIC BANNER -->
+  <div class="next-banner" id="next">
+    <div class="next-label">Suggested Next Topic</div>
+    <h3>Phase 4 — Next.js App Router Integration</h3>
+    <p>Take everything you learned about QueryCache internals, dehydration, and prefetching and apply it to server-side rendering with Next.js 14/15 App Router: <code>getQueryClient()</code> factory, <code>HydrationBoundary</code>, streaming with Suspense, and auth-protected queries.</p>
+  </div>
+
+</main>
+
+<script>
+// Active nav link on scroll
+const sections = document.querySelectorAll('section[id], div[id="checklist"], div[id="next"]')
+const navLinks = document.querySelectorAll('.nav-link')
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id)
+      })
+    }
+  })
+}, { rootMargin: '-20% 0px -70% 0px' })
+sections.forEach(s => observer.observe(s))
+</script>
+</body>
+</html>
